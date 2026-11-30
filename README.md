@@ -193,6 +193,7 @@ fly.toml            the scheduled Machine (daily, restart: never, persistent vol
 middleware.js       Edge gate for conversation transcripts only (`CONV_PASSWORD`)
 docs/RUNBOOK.md     end-to-end operations, parallel-capture rules, troubleshooting, vendor quirks
 docs/METHODOLOGY.md scoring rules, channel-deflection penalty, store selection & neutrality
+docs/ADDING-A-PROVIDER.md  requirements + steps to onboard a new AI chat vendor
 report.html         detailed interactive report      takeaways.html   board summary
 index.html          landing (noindex → Summary)
 ```
