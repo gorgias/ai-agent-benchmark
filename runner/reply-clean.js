@@ -62,7 +62,8 @@ function isNoiseLine(line, names) {
   // handover classifier, which reads this cleaned text, still sees a human taking over.
   if (/^(related sources|👍\s*(it helped!?)?|👎\s*(it did not help)?|it helped!?|it did not help)$/i.test(l)) return true;
   if (/^(à l['’]instant|il y a \d+\s?(s|sec|min|mn|h)|gerade eben|vor \d+\s?(sek(unden)?|min(uten)?|std|stunden?))$/i.test(l)) return true;
-  if (/^(en attente d['’]un agent|warten auf (einen )?(agent|mitarbeiter)(in)?)$/i.test(l)) return true;
+  if (/^(en attente d['’]un agent|warten auf (einen )?(agent|mitarbeiter)(in)?|warten auf den beitritt eines agenten)$/i.test(l)) return true;
+  if (/^(jetzt|less than a minute ago|vor weniger als einer minute|il y a moins d['’]une minute)$/i.test(l)) return true;
   if (/^.{0,40}\b(ai|ia|ki|chat ?bot|bot|assistant|assistante|assistentin)\b.{0,40}\s(a rejoint la conversation|has joined the conversation|ist dem (chat|gespräch) beigetreten)$/i.test(l)) return true;
   if (/^drop files( or images)? here$/i.test(l)) return true;
   if (/^they'?ll be added to your conversation\.?$/i.test(l)) return true;

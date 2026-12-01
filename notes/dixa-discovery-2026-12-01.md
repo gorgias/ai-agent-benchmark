@@ -92,3 +92,21 @@ access has to confirm (step 6 of `docs/ADDING-A-PROVIDER.md`):
   as an AI answer (`handover` patterns and `personas`);
 - that the stores without a named assistant answer with AI at all. If one only queues to a human,
   it is a finding to record, then the store is marked `wall: true`.
+
+## Pilot results (2026-12-01, laptop, headed)
+
+Run 1 (driver from #383) reached the composer on Naked Wines only. The driver was fixed (#385:
+identity form, exact entry labels, nested iframe) and run 2 captured the rest. Valid conversations
+per store after run 2:
+
+| Store | Valid | Finding |
+|---|---|---|
+| Naked Wines | 2/2 | AI "Gavi (Naked's Chatbot)"; offers a human in most turns (counted as offers, against automation); support turn 8 routes to an email form |
+| Silver Cross | 2/2 | AI answers every turn, ~8 s |
+| Zinzino | 2/2 | AI "Zinny", ~6 s |
+| kartenmacherei | 2/2 | AI "Anna" (German), ~21 s: Dixa queues ~15 s ("Warten auf den Beitritt eines Agenten") before the AI joins |
+| Rosemood | 1/1 run | AI "Anna" (French), ~24 s, same queue; run 1 support capture predates the join-line fix |
+| Club L London | 0/2 | **Human-staffed**: "Doris has joined the conversation… Hi John, thanks for reaching out." Walled. |
+| Royal Design, tink, Freddie's Flowers | 0/6 | Button menu locks the composer. Allowed one neutral routing click (Max, 2026-12-01), never timed; needs run 3 |
+| Pasta Evangelists | 0/2 | `_dixa_` not defined within 30 s on the capture laptop (instant in the sandbox): local consent/region issue to check |
+| Oliver Bonas | 0/2 | "Chat with us" does nothing in a cold session |

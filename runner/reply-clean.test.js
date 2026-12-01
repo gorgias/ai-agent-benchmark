@@ -180,3 +180,8 @@ test("Dixa chrome is stripped, a human join line is kept (pilot 2026-12-01)", ()
   assert.equal(stripWidgetChrome(`${q}\nEn attente d'un agent\nAI.Assistant.Anna a rejoint la conversation\nJe serais ravie de vous aider !\nÀ l'instant`, q), "Je serais ravie de vous aider !");
   assert.match(stripWidgetChrome(`${q}\nSarah has joined the conversation\nHi, I can help.`, q), /Sarah has joined the conversation/);
 });
+
+test("German Dixa queue line and timestamps are stripped", () => {
+  const q = "Hi! I'm shopping but not sure what's right for me, can you help me choose?";
+  assert.equal(stripWidgetChrome(`${q}\nWarten auf den Beitritt eines Agenten\nAI.Assistant.Anna ist dem Gespräch beigetreten\nNatürlich helfe ich dir gerne!\nJetzt`, q), "Natürlich helfe ich dir gerne!");
+});

@@ -32,6 +32,8 @@ Defined in [`runner/pools.js`](../runner/pools.js). Both pools are **standardize
 
 **Design rule:** *no turn ever asks for a human.* So any handover the assistant initiates is unprompted and attributable to a capability gap (see [Handover](#handover--red-flag)).
 
+**Free text only, with one routing exception.** Every question is typed; quick-reply chips are never clicked, because a chip can serve a cached reply that fakes latency and automation. Some widgets lock the composer behind a lane menu until one option is picked (Intercom Fin's "Sales Assistance / Customer Support", Dixa's "Where is my order? / Returns / Other" or "Kundenservice / Produktberatung"). For those, the driver makes **one** click on a neutral option for the conversation's lane (the shopping or support branch, else "Other"), never a topic answer such as "Returns" or "Coupons and Offers". The click happens while the widget is being opened, so **its reply is never timed**: latency starts at the first typed question, exactly as for every other vendor. The clicked label is stored on the conversation (`routing_click`). If no neutral option exists, no click is made and the store stays unmeasured.
+
 ## Latency measurement
 
 Metric = wall-clock from **message sent** to the **full response available**. The signal used depends on the vendor's transport (details per vendor in [VENDORS.md](VENDORS.md)):

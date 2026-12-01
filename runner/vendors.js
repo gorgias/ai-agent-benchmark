@@ -232,6 +232,41 @@ async function dixaIdentityForm(page, frame) {
   } catch { return false; }
 }
 
+// Dixa routing menu: one neutral lane option per conversation (see WIDGETS.dixa.open). Ordered:
+// the lane's own branch first, then a generic "Other". Topic-specific answers ("Returns",
+// "Coupons and Offers") are never picked. Labels are compared without emoji.
+const DIXA_ROUTE = {
+  shopping: [/^(product advice|produktberatung|product questions?|shopping|sales|before (you )?(buy|purchas\w*)|flowers|blumen)$/i,
+             /^(other|others|something else|anderes?|sonstiges?|autres?)$/i],
+  support:  [/^(customer service|customer support|kundenservice|kundendienst|service client|where is my order\??|delivery|lieferung|my order)$/i,
+             /^(other|others|something else|anderes?|sonstiges?|autres?)$/i],
+};
+export function pickDixaRoute(labels, mode) {
+  const norm = (l) => String(l || "").replace(/[^\p{L}\p{N}?' ]+/gu, " ").replace(/\s+/g, " ").trim();
+  for (const rx of DIXA_ROUTE[mode === "support" ? "support" : "shopping"]) {
+    const hit = labels.find((l) => norm(l).length > 0 && norm(l).length <= 40 && rx.test(norm(l)));
+    if (hit) return hit;
+  }
+  return null;
+}
+async function dixaRoutingClick(page, frame, mode) {
+  try {
+    // The menu is posted by the bot over the WebSocket a moment after the session starts, so
+    // wait for it (up to 15 s) rather than reading the screen once.
+    let label = null;
+    for (let i = 0; i < 30 && !label; i++) {
+      const labels = await frame.evaluate(() => [...document.querySelectorAll("button,[role=button]")]
+        .map((e) => (e.innerText || "").trim()).filter(Boolean)).catch(() => []);
+      label = pickDixaRoute(labels, mode);
+      if (!label) await page.waitForTimeout(500);
+    }
+    if (!label) return null;
+    await frame.getByRole("button", { name: label, exact: true }).first().click({ timeout: 6000 });
+    page.__routingClick = label;
+    return label;
+  } catch { return null; }
+}
+
 async function fillAnyChatEmailGate(page) {
   let filled = false;
   for (const frame of page.frames()) {
@@ -1102,7 +1137,7 @@ export const WIDGETS = {
     //    name="name" / name="email", button "Continue"/"Fortsetzen"). The shared fillEmailGate
     //    clicks the first button containing "Start", which is the home-screen entry BEHIND the
     //    modal, so Continue never fired. dixaIdentityForm() fills and submits the modal itself.
-    async open(page) {
+    async open(page, mode) {
       await dismiss(page);
       await page.waitForFunction(() => window._dixa_ && typeof window._dixa_.invoke === "function", null, { timeout: 30000 });
       await page.evaluate(() => window._dixa_.invoke("setWidgetOpen", true));
@@ -1126,6 +1161,21 @@ export const WIDGETS = {
         await dixaIdentityForm(page, f);
       }
       await composer.waitFor({ state: "visible", timeout: 20000 });
+      // ROUTING MENU (pilot 2, 2026-12-01). Royal Design, tink and Freddie's Flowers show a
+      // button menu after the form ("Choose one of the options below: Where is my order? /
+      // Returns / Other", "Kundenservice / Produktberatung") and keep the composer disabled until
+      // one is picked: 0 timed turns from 6 captures. One routing click is allowed (Max,
+      // 2026-12-01; same rule as the Intercom topic chooser): a single neutral lane option that
+      // only unlocks the composer, never an answer-bearing chip. It happens here in open(), so
+      // its reply is never timed; latency starts at the first typed question. The label is
+      // stamped on the conversation (routing_click).
+      if (!(await composer.isEditable().catch(() => false))) {
+        const picked = await dixaRoutingClick(page, f, mode);
+        if (picked) {
+          for (let i = 0; i < 30 && !(await composer.isEditable().catch(() => false)); i++) await page.waitForTimeout(500);
+          await page.waitForTimeout(3000);   // let the routing reply settle before the T1 baseline
+        }
+      }
     },
     async send(page, text) {
       const f = await findFrame(page, WIDGETS.dixa.scope.match);
@@ -1602,7 +1652,7 @@ export const STORES = [
   { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-royaldesign",   vendor: "Dixa", store: "Royal Design",      url: "https://royaldesign.co.uk/",        widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-clubl",         vendor: "Dixa", store: "Club L London",     url: "https://www.clubllondon.com/",      widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-clubl", wall: true, vendor: "Dixa", store: "Club L London",     url: "https://www.clubllondon.com/",      widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-01: human-staffed chat, no AI ("Doris has joined the conversation… Hi John, thanks for reaching out") in both pilot captures
   { key: "dixa-freddiesflowers", vendor: "Dixa", store: "Freddie's Flowers", url: "https://www.freddiesflowers.com/", widget: "dixa", locale: "en-GB", candidate: true, personas: ["Freddie's Buddy"] },
   { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", candidate: true, personas: ["Mia"] },
   { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", candidate: true, personas: ["Zinny"] },

@@ -403,6 +403,8 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
     // The lane is passed to open(): some widgets gate the conversation behind a topic
     // chooser whose correct branch depends on whether we are shopping or asking support.
     await withTimeout(w.open(page, mode), 90000, "open");
+    // A routing-menu click made inside open() (Dixa) is stamped for transparency; it is never timed.
+    if (page.__routingClick) out.routing_click = page.__routingClick;
     console.log(`  [${store.key}/${mode}/${theme.key}] widget open @${_el()} → first message`);
     // PROVIDER VERIFICATION: stamp the provider ACTUALLY serving the widget onto the
     // conversation (the widget is loaded+open now, so this is reliable — unlike a cold

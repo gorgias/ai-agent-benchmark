@@ -46,6 +46,8 @@ in field), #3 Shopping (Yuma edges on richer answers), speed is the shopping gap
    Score behavior, not brands.
 4. **Free-text only.** Never click quick-reply chips — chips can serve cached replies that fake
    latency and automation. Type real messages.
+   One exception (docs/METHODOLOGY.md): a single neutral lane-routing click that only unlocks a
+   locked composer, made in the driver's open() so it is never timed, and stamped as `routing_click`.
 5. **No real PII.** Use synthetic identifiers from `runner/shopper-identity.js`, never real
    personal/account data. Per Romain (2026-10-29), generate fresh fake addresses across consumer
    providers (Gmail, Yahoo, etc.) with long random suffixes; `example.*` domains get benchmark users
