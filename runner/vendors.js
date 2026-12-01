@@ -209,6 +209,29 @@ async function fillEmailGate(page, frame) {
   } catch { return false; }
 }
 
+// Dixa Messenger home-screen entry, matched by EXACT label (see WIDGETS.dixa). Suggested-question
+// buttons on the same screen are quick-reply chips and must not match.
+const DIXA_ENTRY = /^(start (a|the) conversation|chat with us|send us a message|how can we help( you)?( today)?\??|ask (me|us) (anything|a question)|ein gespräch beginnen|gespräch beginnen|frag mich etwas|commencer une conversation|commencer la conversation|démarrer une conversation|démarrer la conversation)$/i;
+
+// Dixa's "Let's get started with your information" modal (CLAIMED stores): inputs name="name"
+// and name="email", submit button "Continue" (en) / "Fortsetzen" (de). Filled with the
+// conversation's synthetic identity; the button is matched exactly so the home-screen
+// "Start a conversation" entry behind the modal is never clicked instead.
+async function dixaIdentityForm(page, frame) {
+  try {
+    const email = frame.locator('input[name="email"], input[type="email"]').first();
+    if (!(await email.isVisible().catch(() => false))) return false;
+    const identity = getShopperIdentity(page);
+    const name = frame.locator('input[name="name"]').first();
+    if (await name.isVisible().catch(() => false)) await name.fill(identity.name, { timeout: 4000 });
+    await email.fill(identity.email, { timeout: 4000 });
+    const submit = frame.getByRole("button", { name: /^(continue|fortsetzen|weiter|continuer|doorgaan|fortsæt|fortsätt|fortsett|jatka)$/i }).first();
+    await submit.click({ timeout: 5000 });
+    await page.waitForTimeout(3000);
+    return true;
+  } catch { return false; }
+}
+
 async function fillAnyChatEmailGate(page) {
   let filled = false;
   for (const frame of page.frames()) {
@@ -1068,33 +1091,46 @@ export const WIDGETS = {
     scope: { kind: "frame", match: /messenger\.dixa\.io\/widget|dixa-messenger-widget-iframe/ },
     handover: [/joined the (chat|conversation)/i, /(is |are )?(now )?(assigned|transferred|connected) to (an? )?(agent|colleague|team member|human)/i,
                /\b(connect|transfer|pass)\w*\s+you\s+(to|with)\s+(a|an|one of our|our)\s+(human|agent|colleague|team)/i],
+    // Pilot 2026-12-01 (laptop, 22 conversations) + sandbox DOM dumps of every store's home
+    // screen. Fixes, each tied to a store that failed:
+    //  - the widget iframe is not always a top-level child of document (Pasta Evangelists), so
+    //    the frame is found through page.frames(), never document.querySelector;
+    //  - the home screen's start entry is matched by its EXACT label. Several stores also show
+    //    suggested questions as buttons ("Where is my delivery?"), which are quick-reply chips
+    //    and must never be clicked, so a loose /chat|ask/ match is not safe;
+    //  - CLAIMED stores open a "Let's get started with your information" modal (inputs
+    //    name="name" / name="email", button "Continue"/"Fortsetzen"). The shared fillEmailGate
+    //    clicks the first button containing "Start", which is the home-screen entry BEHIND the
+    //    modal, so Continue never fired. dixaIdentityForm() fills and submits the modal itself.
     async open(page) {
       await dismiss(page);
       await page.waitForFunction(() => window._dixa_ && typeof window._dixa_.invoke === "function", null, { timeout: 30000 });
-      await page.waitForFunction(() => !!document.querySelector('iframe[id^="dixa-messenger-widget-iframe"]'), null, { timeout: 20000 });
       await page.evaluate(() => window._dixa_.invoke("setWidgetOpen", true));
-      await page.waitForTimeout(3000);
-      const f = await findFrame(page, WIDGETS.dixa.scope.match);
+      let f = null;
+      for (let i = 0; i < 40 && !f; i++) {
+        f = await findFrame(page, WIDGETS.dixa.scope.match);
+        if (!f) await page.waitForTimeout(500);
+      }
       if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
+      await page.waitForTimeout(3000);
       const composer = f.locator('textarea, [contenteditable="true"]').first();
       if (!(await composer.isVisible().catch(() => false))) {
-        await page.evaluate(() => window._dixa_.invoke("setView", { view: "newConversation" })).catch(() => {});
-        await page.waitForTimeout(2500);
-      }
-      if (!(await composer.isVisible().catch(() => false))) {
-        // Home screen: the start-conversation entry (copy is configured per store and locale).
-        const entry = f.getByRole("button", { name: /chat|message|conversation|contact|ask|kontakt|chatten|nachricht|écri|discuter|bericht|skriv|start/i })
-          .filter({ hasNotText: /close|article|artikel|search|suche/i }).first();
+        const entry = f.getByRole("button", { name: DIXA_ENTRY }).first();
         await entry.click({ timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(3000);
       }
-      await fillEmailGate(page, f).catch(() => {});
+      await dixaIdentityForm(page, f);
+      if (!(await composer.isVisible().catch(() => false))) {
+        await page.evaluate(() => window._dixa_.invoke("setView", { view: "newConversation" })).catch(() => {});
+        await page.waitForTimeout(2500);
+        await dixaIdentityForm(page, f);
+      }
       await composer.waitFor({ state: "visible", timeout: 20000 });
     },
     async send(page, text) {
       const f = await findFrame(page, WIDGETS.dixa.scope.match);
       if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
-      await fillEmailGate(page, f).catch(() => {});
+      await dixaIdentityForm(page, f);
       const composer = f.locator('textarea, [contenteditable="true"]').first();
       await composer.fill(text, { timeout: 8000 });
       await composer.press("Enter", { timeout: 6000 });
@@ -1572,7 +1608,7 @@ export const STORES = [
   { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", candidate: true, personas: ["Zinny"] },
   { key: "dixa-tink",          vendor: "Dixa", store: "tink",              url: "https://www.tink.de/",              widget: "dixa", locale: "de-DE", candidate: true },
   { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", candidate: true, personas: ["Anna"] },
-  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", candidate: true },
+  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", candidate: true, personas: ["Anna"] },
   // ---- sourcing pass 2 (2026-07-03) — signature-verified, to raise statistical significance ----
   { key: "spiffy-clove", wall: true,      vendor: "Envive", store: "Clove",         url: "https://goclove.com/",            widget: "spiffy" },          // cdn.spiffy.ai (2026-07-07: verified served-HTML signature on goclove.com, not clovebrand.com) | walled 2026-07-27: 143 AI turns / 21 convs, ZERO reply content, 0 valid
   { key: "spiffy-fur",        vendor: "Envive", store: "Fur",           url: "https://www.furyou.com/",         widget: "spiffy" },          // cdn.spiffy.ai
@@ -1944,6 +1980,19 @@ export const STORES = [
   { key: "zendesk-josephjoseph", vendor: "Zendesk", store: "josephjoseph", url: "https://josephjoseph.com/", widget: "zendesk", candidate: true }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
   { key: "ada-boandtee", vendor: "Ada", store: "boandtee", url: "https://boandtee.com/", widget: "ada", candidate: true }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
   { key: "decagon-help", vendor: "Decagon", store: "help", url: "https://help.misfitsmarket.com/", widget: "decagon", candidate: true }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
+  // Sourced 2026-12-01 (urlscan.io domain:decagon.ai + Decagon case studies), each confirmed in a cold
+  // headed browser: request to decagon.ai, mounted Decagon iframe and window.duet. Newer tenants load
+  // the generic decagon.ai/loaders/release/base/v1.js (eu.decagon.ai in Europe), so a 404 on
+  // loaders/<slug>.js does not rule a store out. Skipped on purpose: mophie (same tenant as ZAGG,
+  // QxPWsYo_shop_zagg), openfarmpet.ca (same tenant as decagon-openfarm).
+  { key: "decagon-zagg",        vendor: "Decagon", store: "ZAGG",         url: "https://zagg.com/en-us",            widget: "decagon", us: true, candidate: true }, // #decagon-iframe decagon.ai/demo/QxPWsYo_shop_zagg
+  { key: "decagon-smalls",      vendor: "Decagon", store: "Smalls",       url: "https://www.smalls.com/",           widget: "decagon", us: true, candidate: true }, // decagon.ai/demo/ICsvBY0_smalls
+  { key: "decagon-plaud",       vendor: "Decagon", store: "Plaud",        url: "https://www.plaud.ai/",             widget: "decagon", us: true, candidate: true }, // decagon.ai/demo/WUcTBiZ_plaud; not on /pages/contact-us
+  { key: "decagon-fi",          vendor: "Decagon", store: "Fi",           url: "https://fitracking.com/",           widget: "decagon", us: true, candidate: true }, // loaders/fi.js; iframe has no #decagon-iframe id; OneTrust consent first
+  { key: "decagon-agency",      vendor: "Decagon", store: "Agency",       url: "https://agencyskin.com/",           widget: "decagon", us: true, candidate: true }, // loaders/agency.js; same setup as decagon-curology, which is walled (empty replies)
+  { key: "decagon-thefeed",     vendor: "Decagon", store: "The Feed",     url: "https://thefeed.com/",              widget: "decagon", us: true, candidate: true }, // loaders/thefeed.js
+  { key: "decagon-madisonreed", vendor: "Decagon", store: "Madison Reed", url: "https://www.madison-reed.com/help", widget: "decagon", us: true, candidate: true }, // widget on /help only; Gladly also loads there (hand-off desk), scope to the Decagon frame
+  { key: "decagon-blinds2go-ie", vendor: "Decagon", store: "Blinds2Go Ireland", url: "https://www.blinds-2go.ie/",  widget: "decagon", locale: "en-IE", candidate: true }, // eu.decagon.ai/demo/rHmrD7p_blinds_2go; sibling of decagon-blinds2go (UK)
   { key: "kodif-primalharvest4", vendor: "Kodif", store: "primalharvest", url: "https://primalharvest.co.uk/", widget: "kodif", candidate: true, todo: "also on page: Gorgias — driver must target the Kodif launcher" }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
   { key: "zendesk-crewclothing", vendor: "Zendesk", store: "crewclothing", url: "https://crewclothing.co.uk/", widget: "zendesk", candidate: true }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
   { key: "kodif-primalharvest5", vendor: "Kodif", store: "primalharvest", url: "https://primalharvest.nl/", widget: "kodif", candidate: true, todo: "also on page: Gorgias — driver must target the Kodif launcher" }, // auto-sourced 2026-10-08: host loaded + widget mounted on a cold visit
