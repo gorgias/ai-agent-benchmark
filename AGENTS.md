@@ -82,6 +82,7 @@ live-feed.json     Live conversation feed for the report's Conversations tab.
 design-lab/        Throwaway UI restyle directions (v1 Axiom-native light, v2 editorial dark). Not the live site.
 README.md          Human-facing overview.
 docs/METHODOLOGY.md   Long-form methodology.
+docs/ADDING-A-PROVIDER.md   How to onboard a new vendor: required stores, driver, pilot capture, ranking eligibility.
 notes/             judge-traps.md (audit catalog), eval-v2-comparison.md (before/after), yuma-merchants-from-gorgias.md.
 
 runner/
@@ -227,6 +228,7 @@ Goal: grow coverage and keep data fresh, fairly, on a ~30-conversation/day budge
    | DigitalGenius | `chat.digitalgenius.com/init.js` |
    | Yuma | native `app.yuma.ai` / `yuma-widget` (see Cortex note below — most Yuma runs BEHIND Gorgias/Zendesk) |
 
+   For a vendor that is not in the benchmark yet, follow `docs/ADDING-A-PROVIDER.md` end to end.
    Add confirmed sites to `runner/vendors.js` (mirror an existing entry: `{key, vendor, store, url,
    widget, locale?, us?, v3?}`). Only add a site whose DRIVEN widget is attributable to that vendor
    (don't label a Gorgias-front site as "Yuma"). Then capture + judge them.
