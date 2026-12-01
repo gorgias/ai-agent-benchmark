@@ -383,3 +383,12 @@ test("detectDeflection: 'email <address> to complete the action' IS a deflection
 test("detectDeflection: an answer that merely NAMES an address is still NOT a deflection", () => {
   assert.equal(detectDeflection("Order receipts are sent from orders@brand.com right after purchase."), null);
 });
+
+test("a bot or persona joining the thread is not a handover (Dixa pilot 2026-12-01)", () => {
+  assert.equal(detectHandover("Anna a rejoint la conversation", [], ["Rosemood", "Dixa", "Anna"]), null);
+  assert.equal(detectHandover("Gavi (Naked's Chatbot) has joined the conversation", [], ["Naked Wines", "Dixa"]), null);
+  assert.equal(detectHandover("Mia has joined the conversation\nCiao! How can I help?", [], ["Pasta Evangelists", "Dixa", "Mia"]), null);
+  // a named human still counts
+  assert.ok(detectHandover("Sébastien a rejoint la conversation", [], ["Rosemood", "Dixa", "Anna"]));
+  assert.ok(detectHandover("Sarah has joined the conversation", [], ["Naked Wines", "Dixa"]));
+});

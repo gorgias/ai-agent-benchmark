@@ -191,6 +191,25 @@ export function namedHumanSays(text, selfNames = []) {
 // Returns { hit, kind: "transfer" | "offer" } for the first handover signal, or null.
 // A TRANSFER anywhere in the text wins over an earlier OFFER: "Would you like an agent? … I'll
 // connect you now" is a transfer.
+// "<X> joined the conversation" is a hand-off only when X is a person. Dixa Messenger posts the
+// same system line when its AI agent enters the thread: "Gavi (Naked's Chatbot) has joined the
+// conversation", "Mia has joined the conversation", "Anna a rejoint la conversation" (Rosemood's
+// AI assistant). The 2026-12-01 Dixa pilot lost both Rosemood conversations at T1 this way. Skip
+// the hit when the joiner, on the same line, is the store's own persona/brand (selfNames) or
+// labels itself as a bot. A named human ("Sébastien a rejoint la conversation") still matches.
+const JOIN_RE = /\b(joined|entered) the (chat|conversation)\b|\ba rejoint\b|\bist (dem|der) (chat|unterhaltung|gespräch) beigetreten\b/i;
+const BOT_JOINER = /\b(ai|a\.i\.|ki|ia|chat ?bot|bot|virtual|assistant|assistente|assistentin|assistante|agent ia|ki-chatbot)\b/i;
+function isSelfJoin(text, match, selfNames = []) {
+  if (!JOIN_RE.test(match[0])) return false;
+  const lineStart = text.lastIndexOf("\n", match.index) + 1;
+  const joiner = text.slice(lineStart, match.index);
+  if (!joiner.trim()) return false;
+  if (BOT_JOINER.test(joiner)) return true;
+  const self = (selfNames || []).flatMap(n => String(n || "").toLowerCase().split(/[^a-zà-ÿ0-9]+/i).filter(w => w.length > 2));
+  const words = joiner.toLowerCase().split(/[^a-zà-ÿ0-9]+/i).filter(Boolean);
+  return words.length > 0 && words.length <= 6 && words.some(w => self.includes(w));
+}
+
 export function classifyHandover(text, extra = [], selfNames = []) {
   if (!text) return null;
   let offer = null;
@@ -201,6 +220,7 @@ export function classifyHandover(text, extra = [], selfNames = []) {
     while ((m = rx.exec(text)) !== null) {
       if (m[0].length === 0) { rx.lastIndex++; continue; }
       if (isFalseHandover(text, m)) continue;
+      if (isSelfJoin(text, m, selfNames)) continue;
       const kind = handoverKind(text, m, rule);
       const hit = m[0].trim().slice(0, 80);
       if (kind === "transfer") return { hit, kind };

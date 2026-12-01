@@ -173,3 +173,15 @@ test("stripWidgetChrome: 'Agent said' sender labels (both forms) are stripped, p
   assert.ok(/refund was approved/.test(stripWidgetChrome("Our support agent said your refund was approved on Tuesday.", "")));
   assert.ok(!/Agent said/.test(stripWidgetChrome("...help me choose?Agent saidAbsolutely, I can help!", "help me choose?")));
 });
+
+test("Dixa chrome is stripped, a human join line is kept (pilot 2026-12-01)", () => {
+  const q = "I placed an order a few days ago and still have no tracking, where is it?";
+  assert.equal(stripWidgetChrome(`${q}\nThe tracking link is in your dispatch email.\nRelated sources\n👍 It helped!\n👎 It did not help`, q), "The tracking link is in your dispatch email.");
+  assert.equal(stripWidgetChrome(`${q}\nEn attente d'un agent\nAI.Assistant.Anna a rejoint la conversation\nJe serais ravie de vous aider !\nÀ l'instant`, q), "Je serais ravie de vous aider !");
+  assert.match(stripWidgetChrome(`${q}\nSarah has joined the conversation\nHi, I can help.`, q), /Sarah has joined the conversation/);
+});
+
+test("German Dixa queue line and timestamps are stripped", () => {
+  const q = "Hi! I'm shopping but not sure what's right for me, can you help me choose?";
+  assert.equal(stripWidgetChrome(`${q}\nWarten auf den Beitritt eines Agenten\nAI.Assistant.Anna ist dem Gespräch beigetreten\nNatürlich helfe ich dir gerne!\nJetzt`, q), "Natürlich helfe ich dir gerne!");
+});
