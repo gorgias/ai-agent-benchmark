@@ -55,6 +55,15 @@ function isNoiseLine(line, names) {
   // Intercom sender+receipt line ("AvoBot • AI Agent • Just now") + composer/upload hints +
   // transcript-consent notice (Intercom audit 2026-07-15)
   if (/^.{1,30}\s[·•]\s*AI( Agent| Assistant)?(\s*[·•]\s*(just now|\d+\s?[smhd]( ago)?))?$/i.test(l)) return true;
+  // Dixa Messenger (pilot 2026-12-01): source/feedback footer under each answer, French/German
+  // relative timestamps, the queue line shown before the AI agent joins, and the system line
+  // announcing the AI agent ("AI.Assistant.Anna a rejoint la conversation", "Gavi (Naked's
+  // Chatbot) has joined the conversation"). A join line naming a PERSON is kept, so the
+  // handover classifier, which reads this cleaned text, still sees a human taking over.
+  if (/^(related sources|👍\s*(it helped!?)?|👎\s*(it did not help)?|it helped!?|it did not help)$/i.test(l)) return true;
+  if (/^(à l['’]instant|il y a \d+\s?(s|sec|min|mn|h)|gerade eben|vor \d+\s?(sek(unden)?|min(uten)?|std|stunden?))$/i.test(l)) return true;
+  if (/^(en attente d['’]un agent|warten auf (einen )?(agent|mitarbeiter)(in)?)$/i.test(l)) return true;
+  if (/^.{0,40}\b(ai|ia|ki|chat ?bot|bot|assistant|assistante|assistentin)\b.{0,40}\s(a rejoint la conversation|has joined the conversation|ist dem (chat|gespräch) beigetreten)$/i.test(l)) return true;
   if (/^drop files( or images)? here$/i.test(l)) return true;
   if (/^they'?ll be added to your conversation\.?$/i.test(l)) return true;
   if (/^by continuing with this chat.{0,300}$/i.test(l)) return true;
