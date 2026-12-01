@@ -23,7 +23,7 @@ cannot be added.
 |---|---|---|
 | 1 | **Provider name**, as it should appear on the board, and its website | One label across `vendors.js`, `provider-detect.js` and the report |
 | 2 | **How the vendor is deployed on a storefront**: its own chat widget, or an AI layer behind another helpdesk's widget (as with Yuma behind Gorgias or Zendesk) | We can only credit a vendor for a widget we can prove it operates. A layer we cannot attribute client-side cannot be captured as that vendor |
-| 3 | **At least 3 storefronts per lane, ideally 5 or more** (see the store requirements below) | Ranking needs 15 judged conversations per lane, and the confidence interval is computed per storefront, so one store is never enough |
+| 3 | **A list of at least 10 candidate storefronts**, aiming for at least 3 per lane (ideally 5 or more) that pass the store requirements below | Many candidates fail verification: the brand churned, the widget loads only on a help page, or it is a contact form with no AI. Ranking needs 15 judged conversations per lane, and the confidence interval is computed per storefront, so one store is never enough |
 | 4 | **Where each store came from**: vendor case study, customer list, web search, Cortex, or a request | Recorded in the discovery note so anyone can re-check the attribution |
 | 5 | **The on-page signature**: a script URL, an iframe id or URL, a DOM id, or a `window` global that only this vendor ships | Used to verify each store, and registered in `provider-detect.js` so every capture is checked against the live page |
 

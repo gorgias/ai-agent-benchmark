@@ -1054,6 +1054,52 @@ export const WIDGETS = {
     async open(page) { await genericOpenChat(page); },
     async send(page, text) { await genericSendChat(page, text); },
   },
+  // Dixa Messenger (dixa.com; AI agent "Mim"). Loader messenger.dixa.io/bootstrap.js injects a
+  // toggler iframe and a widget iframe (`dixa-messenger-widget-iframe-<token>`, URL
+  // messenger.dixa.io/widget.html); the page global `_dixa_` exposes `invoke(method, payload)`
+  // with setWidgetOpen / setView. The widget opens on a home screen (title, "Chat with us"
+  // entry, help articles); the conversation view is reached through that entry, which is
+  // navigation like opening a launcher, not a quick-reply chip. Transport is a WebSocket
+  // (messenger-edge-ws.dixa.io), so the widget is inert behind a proxy without WebSocket
+  // support. Scaffolded 2026-12-01 from the shim's public API and a cold open on Oliver Bonas;
+  // the conversation view has NOT been driven yet, so the composer, any pre-chat form and the
+  // bot/human labels must be confirmed by the first pilot capture (docs/ADDING-A-PROVIDER.md).
+  dixa: {
+    scope: { kind: "frame", match: /messenger\.dixa\.io\/widget|dixa-messenger-widget-iframe/ },
+    handover: [/joined the (chat|conversation)/i, /(is |are )?(now )?(assigned|transferred|connected) to (an? )?(agent|colleague|team member|human)/i,
+               /\b(connect|transfer|pass)\w*\s+you\s+(to|with)\s+(a|an|one of our|our)\s+(human|agent|colleague|team)/i],
+    async open(page) {
+      await dismiss(page);
+      await page.waitForFunction(() => window._dixa_ && typeof window._dixa_.invoke === "function", null, { timeout: 30000 });
+      await page.waitForFunction(() => !!document.querySelector('iframe[id^="dixa-messenger-widget-iframe"]'), null, { timeout: 20000 });
+      await page.evaluate(() => window._dixa_.invoke("setWidgetOpen", true));
+      await page.waitForTimeout(3000);
+      const f = await findFrame(page, WIDGETS.dixa.scope.match);
+      if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
+      const composer = f.locator('textarea, [contenteditable="true"]').first();
+      if (!(await composer.isVisible().catch(() => false))) {
+        await page.evaluate(() => window._dixa_.invoke("setView", { view: "newConversation" })).catch(() => {});
+        await page.waitForTimeout(2500);
+      }
+      if (!(await composer.isVisible().catch(() => false))) {
+        // Home screen: the start-conversation entry (copy is configured per store and locale).
+        const entry = f.getByRole("button", { name: /chat|message|conversation|contact|ask|kontakt|chatten|nachricht|écri|discuter|bericht|skriv|start/i })
+          .filter({ hasNotText: /close|article|artikel|search|suche/i }).first();
+        await entry.click({ timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(3000);
+      }
+      await fillEmailGate(page, f).catch(() => {});
+      await composer.waitFor({ state: "visible", timeout: 20000 });
+    },
+    async send(page, text) {
+      const f = await findFrame(page, WIDGETS.dixa.scope.match);
+      if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
+      await fillEmailGate(page, f).catch(() => {});
+      const composer = f.locator('textarea, [contenteditable="true"]').first();
+      await composer.fill(text, { timeout: 8000 });
+      await composer.press("Enter", { timeout: 6000 });
+    },
+  },
   yuma: {
     // Yuma's OWN "Chat AI" widget (cracked 2026-07-03) — a standalone iframe
     // https://app.yuma.ai/w/<uuid> injected by js.yuma.ai/widget.js. NOT the Gorgias/
@@ -1510,6 +1556,23 @@ export const STORES = [
   { key: "commslayer-madamsew",    vendor: "Commslayer", store: "Madam Sew",     url: "https://madamsew.com/",     widget: "commslayer", candidate: true },
   { key: "commslayer-radiomaster", vendor: "Commslayer", store: "RadioMaster RC", url: "https://radiomasterrc.com/", widget: "commslayer", candidate: true },
   { key: "richpanel-jonesroad",    vendor: "Richpanel",  store: "Jones Road Beauty", url: "https://www.jonesroadbeauty.com/", widget: "richpanel", candidate: true },
+  // Dixa (Dixa Messenger, AI agent "Mim") — added 2026-12-01 on request (Yohan Loyer, Josh Roth).
+  // Each store verified in a cold browser: messenger.dixa.io loader, _dixa_ global and the
+  // dixa-messenger widget iframes, no other chat vendor on the page. Sources and the 33 candidates
+  // that failed: notes/dixa-discovery-2026-12-01.md. All `candidate: true` until a pilot capture
+  // proves the driver (the conversation view has not been driven yet). `personas` are the bot names
+  // from each store's Messenger settings, so the assistant signing its name is not read as a human.
+  { key: "dixa-oliverbonas",   vendor: "Dixa", store: "Oliver Bonas",      url: "https://www.oliverbonas.com/",      widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-royaldesign",   vendor: "Dixa", store: "Royal Design",      url: "https://royaldesign.co.uk/",        widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-clubl",         vendor: "Dixa", store: "Club L London",     url: "https://www.clubllondon.com/",      widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-freddiesflowers", vendor: "Dixa", store: "Freddie's Flowers", url: "https://www.freddiesflowers.com/", widget: "dixa", locale: "en-GB", candidate: true, personas: ["Freddie's Buddy"] },
+  { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", candidate: true, personas: ["Mia"] },
+  { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", candidate: true, personas: ["Zinny"] },
+  { key: "dixa-tink",          vendor: "Dixa", store: "tink",              url: "https://www.tink.de/",              widget: "dixa", locale: "de-DE", candidate: true },
+  { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", candidate: true, personas: ["Anna"] },
+  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", candidate: true },
   // ---- sourcing pass 2 (2026-07-03) — signature-verified, to raise statistical significance ----
   { key: "spiffy-clove", wall: true,      vendor: "Envive", store: "Clove",         url: "https://goclove.com/",            widget: "spiffy" },          // cdn.spiffy.ai (2026-07-07: verified served-HTML signature on goclove.com, not clovebrand.com) | walled 2026-07-27: 143 AI turns / 21 convs, ZERO reply content, 0 valid
   { key: "spiffy-fur",        vendor: "Envive", store: "Fur",           url: "https://www.furyou.com/",         widget: "spiffy" },          // cdn.spiffy.ai

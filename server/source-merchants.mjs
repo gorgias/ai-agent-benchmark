@@ -53,7 +53,7 @@ const budgetLeft = () => BUDGET_MS - (Date.now() - T0);
 const VERIFY_CONC = Number(process.env.VERIFY_CONCURRENCY || 4);
 const WIDGET_OF = { Gorgias: "gorgias", Envive: "envive", Siena: "siena", Ada: "ada", Sierra: "sierra",
   Kodif: "kodif", Intercom: "intercom", Zendesk: "zendesk", DigitalGenius: "dg", Klaviyo: "klaviyo",
-  Decagon: "decagon", "Rep AI": "repai", Yuma: "yuma" };
+  Decagon: "decagon", "Rep AI": "repai", Yuma: "yuma", Dixa: "dixa" };
 
 // Host/mount fingerprints used for VERIFICATION (not discovery). Kept here rather than imported
 // so a signature tuned for detection-on-a-captured-page can't silently loosen sourcing.
@@ -70,6 +70,7 @@ const VERIFY = {
   Klaviyo:       { host: /customerHubRoot|kServiceStyles/i,          mount: '[id^="k-hub"],[class*="customer-hub"]' },
   Decagon:       { host: /decagon\.ai/i,                             mount: '[id*="decagon"]' },
   Yuma:          { host: /yuma\.ai/i,                                mount: '#yuma-widget,iframe#yuma-widget' },
+  Dixa:          { host: /messenger\.dixa\.io/i,                     mount: 'iframe[id^="dixa-messenger-toggler-iframe"],iframe[id^="dixa-messenger-widget-iframe"]' },
   // Rep AI renders inside a closed shadow root whose host element has no size until the chat is
   // opened: healthy stores read "present, nothing visible" (checked 2026-09-28 on repai-fresh and
   // repai-masteringthemix). Presence of the container plus Rep AI's own host is the mount signal.
