@@ -73,3 +73,13 @@ test("detect: Minimal AI and a co-present Gorgias widget are both retained", () 
 test("detect: a Minimal marketing link or unrelated minimal element is not a widget", () => {
   assert.deepEqual(detect({ scripts: ["https://example.com/minimal.js", "https://gominimal.ai/marketing.js"], ids: ["minimal-header"], globals: [] }), []);
 });
+
+test("detect: Dixa Messenger is identified by its loader, iframe ids and global", () => {
+  const sig = { scripts: ["https://messenger.dixa.io/bootstrap.js", "https://messenger.dixa.io/shime0fa9790a44f86b9a280.js"], ids: ["dixa-messenger-widget-iframe-49ca2d89ba644cc58a85aeea85d8c52d"], globals: ["_dixa_"] };
+  assert.equal(detect(sig)[0].prov, "Dixa");
+});
+
+test("detect: a Dixa help-centre link alone does not register as the Dixa chat", () => {
+  const sig = { scripts: ["https://charlestyrwhitt.dixa.help/assets/app.js"], ids: [], globals: [] };
+  assert.ok(!detect(sig).some((h) => h.prov === "Dixa"));
+});
