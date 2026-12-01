@@ -90,6 +90,27 @@ What each assistant is, how its widget is built, the transport it uses, how to o
 - **Status:** scaffolded, not yet captured — will show as "pending" in Coverage until the first
   cold run.
 
+## Dixa — Dixa Messenger + Mim AI agent (Oliver Bonas, Silver Cross, Zinzino, …)
+
+- **Sites:** verified storefronts and the full candidate inventory are in
+  `notes/dixa-discovery-2026-12-01.md`.
+- **Widget:** loader `messenger.dixa.io/bootstrap.js` → shim script → two cross-origin iframes,
+  `dixa-messenger-toggler-iframe-<token>` (launcher, `toggler.html`) and
+  `dixa-messenger-widget-iframe-<token>` (`messenger.dixa.io/widget.html`). Per-store settings come
+  from `messenger-edge.dixa.io/v1/messenger/settings`.
+- **Open:** `window._dixa_.invoke("setWidgetOpen", true)`. The public API also has
+  `setView({ view: "newConversation" | "conversation" | "mainView" | … })`, `startConversation`,
+  `setUserIdentity`, `endConversation`.
+- **Home screen:** the widget opens on a title, a description, a "Chat with us" entry (label set per
+  store) and help-centre articles. The conversation view is behind that entry.
+- **Transport:** WebSocket `wss://messenger-edge-ws.dixa.io/?sessionToken=…`. Behind a proxy that
+  cannot upgrade WebSockets the session is created over HTTPS but the socket never carries a frame,
+  and the home screen stays inert (observed 2026-12-01 in a cloud sandbox). Capture from a machine
+  with direct network access.
+- **Status:** scaffolded, not yet captured. The driver (`WIDGETS.dixa`) is written from the shim's
+  public API; composer selectors, any pre-chat form and the bot/human message labels must be
+  confirmed by the first pilot capture.
+
 ---
 
 ### Quick reference — automation hooks
@@ -104,3 +125,4 @@ What each assistant is, how its widget is built, the transport it uses, how to o
 | Meta AI | `zE('messenger','open')` | "Messaging window" iframe input | "Messaging window" iframe (re-mounts) |
 | Ada | `adaEmbed.toggle()` | `ada-chat-frame` input | `ada-chat-frame` iframe |
 | Intercom | `Intercom('show')` | generic composer + Enter (best-effort) | `intercom-messenger-frame` iframe |
+| Dixa | `_dixa_.invoke('setWidgetOpen', true)` + start-conversation entry | widget iframe composer + Enter (unverified) | `dixa-messenger-widget-iframe-*` |
