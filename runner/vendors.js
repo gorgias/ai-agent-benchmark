@@ -2093,6 +2093,10 @@ export const STORES = [
   // real browser: the vendor's widget host loaded AND a launcher/container mounted on a cold
   // anonymous visit. candidate:true until a capture proves it drivable end-to-end.
   { key: "kodif-helixsleep", vendor: "Kodif", store: "helixsleep", url: "https://helixsleep.com/", widget: "kodif", candidate: true }, // auto-sourced 2026-11-10: host loaded + widget mounted on a cold visit
+  // ── Auto-sourced 2026-12-08 by server/source-merchants.mjs. Each row was verified in a
+  // real browser: the vendor's widget host loaded AND a launcher/container mounted on a cold
+  // anonymous visit. candidate:true until a capture proves it drivable end-to-end.
+  { key: "dg-medik8", vendor: "DigitalGenius", store: "medik8", url: "https://www.medik8.com/", widget: "dg", candidate: true, todo: "also on page: Gorgias — driver must target the DigitalGenius launcher" }, // auto-sourced 2026-12-08 from https://bloomberry.com/data/digitalgenius/: host loaded + widget mounted on a cold visit
 ];
 
 // Find a frame by element id / title / name / url. `match` may be a string
