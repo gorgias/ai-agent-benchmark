@@ -5,8 +5,9 @@
 # and no [[services]] block means Fly never routes traffic to it and never keeps it warm — you pay
 # for the ~4h it actually runs, not 720h a month.
 #
-# Secrets (fly secrets set …, never in this file): GIT_SSH_KEY or GIT_TOKEN, ANTHROPIC_API_KEY,
-# VERCEL_TOKEN, SITE_PASSWORD, SLACK_WEBHOOK_URL.
+# Secrets (fly secrets set …, never in this file): GH_APP_ID + GH_APP_PRIVATE_KEY (GitHub App;
+# GH_APP_INSTALLATION_ID optional), GIT_SIGNING_KEY, ANTHROPIC_API_KEY, VERCEL_TOKEN, SITE_PASSWORD,
+# SLACK_WEBHOOK_URL.
 app = "gorgias-benchmark-capture"
 primary_region = "iad"                 # US East: the market the benchmark measures. Capturing US
                                        # storefronts from the EU triggers GDPR consent gates that a
