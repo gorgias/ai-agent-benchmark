@@ -67,10 +67,12 @@ fi
 # this machine can no longer push to master, and cannot even add a second commit to a branch it just
 # created. What it still can do: create ONE branch of signed commits and merge it through the API,
 # where GitHub signs the squash commit itself. GIT_SIGNING_KEY is an SSH private key whose public
-# half is registered as a signing key on the GitHub account behind GIT_TOKEN; without it the push is
-# rejected and the night's work only survives in /data/unpushed.
-# owner/name for the GitHub API. pipeline.sh points origin at https://x-access-token:<token>@github.com/…,
-# so strip any credentials too (2026-09-28: the unstripped URL made the PR call hit a non-existent repo,
+# half is registered as a signing key on the GitHub account whose verified email signs the commits
+# (GIT_AUTHOR_EMAIL); without it the push is rejected and the night's work only survives in
+# /data/unpushed. The push itself and every API call below authenticate as the GitHub App
+# (GH_APP_ID + GH_APP_PRIVATE_KEY, see server/github-app-token.mjs), not as a person.
+# owner/name for the GitHub API. An older origin may still carry credentials in its URL,
+# so strip them too (2026-09-28: the unstripped URL made the PR call hit a non-existent repo,
 # and the night's data reached the site but not master). GIT_REPO, when set, wins.
 REPO_SLUG="${REPO_SLUG:-${GIT_REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#^(git@github\.com:|https://([^@/]*@)?github\.com/)##; s#\.git$##')}}"
 
@@ -87,13 +89,20 @@ setup_signing() {
   git config user.name "${GIT_AUTHOR_NAME:-benchmark capture}"
 }
 
+# Absolute: publish_head runs after the script has cd'd into runner/.
+APP_TOKEN_JS="$(pwd)/server/github-app-token.mjs"
+have_app() { [ -n "${GH_APP_ID:-}" ] && [ -n "${GH_APP_PRIVATE_KEY:-}" ]; }
+
 gh_api() {                                   # gh_api <method> <path> [json body]
-  local body="${3:-}"
+  local body="${3:-}" tok
+  # Minted per call (cached while it has >10 min left): installation tokens expire after an hour.
+  # On failure the reason goes to the log and curl sends no token, so api_reason reports GitHub's 401.
+  tok=$(GIT_REPO="$REPO_SLUG" node "$APP_TOKEN_JS" 2>>"$LOG")
   if [ -n "$body" ]; then
-    curl -sS -X "$1" -H "Authorization: Bearer ${GIT_TOKEN:-}" -H "Accept: application/vnd.github+json" \
+    curl -sS -X "$1" -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/$REPO_SLUG$2" -d "$body"
   else
-    curl -sS -X "$1" -H "Authorization: Bearer ${GIT_TOKEN:-}" -H "Accept: application/vnd.github+json" \
+    curl -sS -X "$1" -H "Authorization: Bearer $tok" -H "Accept: application/vnd.github+json" \
       "https://api.github.com/repos/$REPO_SLUG$2"
   fi
 }
@@ -103,7 +112,8 @@ json_field() {                               # json_field <key>  (reads stdin)
 
 # A night that does not reach master is not a log line, it is an outage: from 2026-09-29 to 2026-10-04
 # every run captured, judged and baked, pushed its pipeline/* branch, then got a 403 opening the pull
-# request (the fine-grained GIT_TOKEN lacked "Pull requests: write"). The failure was only ever said()
+# request (the fine-grained GIT_TOKEN PAT lacked "Pull requests: write"; it lost it again on 2026-11-12,
+# which is why publishing now authenticates as a GitHub App). The failure was only ever said()
 # into /data/pipeline.log and the API's reason was thrown away by json_field, so six nights went
 # unnoticed. Every way publish_head can fail now ends here: it names GitHub's own reason and pages.
 api_reason() {                               # api_reason <response body> — GitHub's own explanation
@@ -122,7 +132,7 @@ The board may still deploy, but master did not move: the next run starts from th
 # a pull request merged by the API. Returns non-zero when master did not move.
 publish_head() {                             # publish_head <commit/PR title>
   if git push origin HEAD:master >/dev/null 2>&1; then say "pushed to master"; return 0; fi
-  [ -n "${GIT_TOKEN:-}" ] || { publish_fail "push to master rejected and GIT_TOKEN is missing"; return 1; }
+  have_app || { publish_fail "push to master rejected and the GitHub App is not configured (GH_APP_ID, GH_APP_PRIVATE_KEY)"; return 1; }
   local br pr merged body base resp
   # The capture loop commits a checkpoint every 10 minutes and sourcing commits its additions, both
   # before signing is set up here, so the local history is full of unsigned commits. The signature
