@@ -81,12 +81,186 @@ function isNoiseLine(line, names) {
   return false;
 }
 
+// CAPTURED STYLESHEET TEXT (2026-12-10 audit). A shadow root has no innerText, so the shared
+// shadow-DOM reader falls back to textContent, and textContent includes the text of every <style>
+// element in the root. The stylesheet lands glued to the answer:
+//   "…the email address used to place the order?@keyframes shop-cart-spin{to{transform:rotate(360deg)}}
+//    .shop-cart-spinner{display:inline-block;…}*::-webkit-scrollbar{…}@media (…){…}[part~="x"] label{…}"
+// ~95% of sierra-melin's December AI turns, plus sierra-olukai, sierra-faherty, sierra-thirdlove and
+// (beheaded, from the 500-char replyTail) envive-bandolier. Both the judge and the displayed
+// transcript were reading it as part of the reply.
+//
+// stripCapturedCss removes RULES, not keywords: a span goes only if it parses as
+// `selector { declarations }` (or an at-rule with nested rules) — a brace-balanced body in which
+// every item is a `property: value` declaration or a nested rule, behind a prelude that tokenises
+// as a selector list (classes, ids, attributes, pseudo-classes, *, real HTML/SVG tag names) or a
+// known at-rule. Prose is never a candidate on its vocabulary alone: "{name: John}" has no
+// selector, "the button {…}" is not adjacent to another rule. Rules are removed in runs; a lone
+// rule whose selector is only tag names is left alone. The widget, vendor and store are not inputs.
+const CSS_AT = /^@(?:-webkit-|-moz-|-o-)?(?:keyframes|media|supports|font-face|layer|container|property|import|charset|namespace|page)\b/;
+const CSS_TAGS = new Set(("a abbr address article aside audio b bdi bdo blockquote body button canvas caption cite code col colgroup " +
+  "dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr html i iframe img " +
+  "input ins kbd label legend li main mark menu meter nav object ol optgroup option output p picture pre progress q s samp section select " +
+  "slot small source span strong sub summary sup table tbody td template textarea tfoot th thead time tr u ul var video " +
+  "svg g path circle rect line polygon polyline ellipse use defs symbol text tspan stop").split(" "));
+const CSS_DECL = /^(?:--[\w-]+|-?[a-z][a-z-]{1,40})\s*:[^{}]{0,6000}$/;   // long values exist: transition: … linear(0 0%, …)
+// what the capture cap ("…") can leave at the very end: a property name or a selector cut short
+const CSS_DECL_CUT = /^(?:(?:--[\w-]*|-?[a-z][a-z-]{0,40})…?|[@.#*:\[&][^{}?!]{0,300}…)$/;
+const CSS_AT_CUT = /\s*@(?:-webkit-|-moz-|-o-)?(?:keyframes|media|supports|font-face|layer|container|property)\b[^{}?!\n]{0,200}…\s*$/;
+const CSS_COMPOUND = /^([a-zA-Z][\w-]*|\*|&)?((?:\.(?:\\.|[\w-])+|#(?:\\.|[\w-])+|\[x\]|::?[\w-]+(?:\(x\))?)*)$/;
+const CSS_STOP = /[{};?!…\n’‘“”—–•]/;     // a selector never crosses these — prose and other rules do
+
+// index just past the "}" matching the "{" at `open`, or -1 when the text ends first
+function cssBlockEnd(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length && i < open + 20000; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}" && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+// a selector list or at-rule prelude. `nested`: inside @keyframes/@media (from, to, 50%).
+function isCssPrelude(raw, nested = false) {
+  const p = raw.trim();
+  if (!p || p.length > 300) return false;
+  if (CSS_AT.test(p)) return true;
+  let flat = p;
+  for (let k = 0; k < 3; k++) flat = flat.replace(/\[[^\[\]]{0,120}\]/g, "[x]").replace(/\([^()]{0,120}\)/g, "(x)");
+  const parts = flat.split(/[\s>+~,]+/).filter(Boolean);
+  if (!parts.length) return false;
+  return parts.every((part) => {
+    if (nested && /^(from|to|\d+(\.\d+)?%)$/.test(part)) return true;
+    const m = CSS_COMPOUND.exec(part);
+    if (!m || (!m[1] && !m[2])) return false;
+    return !m[1] || m[1] === "*" || m[1] === "&" || m[1].includes("-") || CSS_TAGS.has(m[1].toLowerCase());
+  });
+}
+// a selector list the capture cap cut short: complete selectors, then at most one unfinished one
+// (":host([data-x]) div.z-embed,:host([data-fa", "*::-webkit-scrollbar-thumb:")
+function isCutPrelude(raw) {
+  const p = raw.trim();
+  if (isCssPrelude(p) || isCssPrelude(p.replace(/[:.\[#(]+$/, ""))) return true;
+  const m = /^([^]*[\s,>+~])([^\s,>+~]*)$/.exec(p);
+  return !!m && isCssPrelude(m[1].replace(/[\s,>+~]+$/, "")) && /^[.#*:\[&]/.test(m[2]);
+}
+// A declaration block: every item is `prop: value` or a nested rule. `partial` tolerates a body cut
+// off by the capture cap (the last item may be incomplete), as long as something before it parsed.
+function isCssBody(body, partial = false) {
+  let i = 0, items = 0;
+  while (i < body.length) {
+    while (i < body.length && /[\s;]/.test(body[i])) i++;
+    if (i >= body.length) break;
+    let j = i, paren = 0;
+    for (; j < body.length; j++) {
+      const c = body[j];
+      if (c === "(") paren++;
+      else if (c === ")") paren = Math.max(0, paren - 1);
+      else if (c === "{" || c === "}" || (c === ";" && paren === 0)) break;
+    }
+    const chunk = body.slice(i, j).trim();
+    if (body[j] === "}") return false;
+    if (body[j] === "{") {
+      if (!isCssPrelude(chunk, true)) return false;
+      const end = cssBlockEnd(body, j);
+      if (end < 0) return partial && isCssBody(body.slice(j + 1), true);
+      if (!isCssBody(body.slice(j + 1, end - 1))) return false;
+      items++; i = end; continue;
+    }
+    if (j >= body.length && partial) return items > 0 || CSS_DECL.test(chunk) || CSS_DECL_CUT.test(chunk);   // cut mid-declaration
+    if (!CSS_DECL.test(chunk)) return false;
+    items++; i = j + 1;
+  }
+  return items > 0;
+}
+// Where the prelude of the rule whose "{" is at `open` starts, or -1. Scans back to the nearest
+// character a selector cannot contain, then takes the EARLIEST start from which the remainder is a
+// valid prelude — so "…your order.@media (x)" starts at "@", and "click a button.shop-x" at ".shop-x".
+function cssPreludeStart(text, open, floor) {
+  let lo = open;
+  while (lo > floor && open - lo < 300) {
+    const c = text[lo - 1];
+    // a line break ends the prelude unless it sits inside a selector list ("a,\nb {")
+    if (c === "\n" ? !/,\s*$/.test(text.slice(Math.max(floor, lo - 40), lo - 1)) : CSS_STOP.test(c)) break;
+    lo--;
+  }
+  for (let s = lo; s < open; s++) {
+    const c = text[s], prev = s > lo ? text[s - 1] : "";
+    const specific = /[@.#*:\[&]/.test(c);
+    const wordStart = /[a-zA-Z]/.test(c) && (s === lo || /[\s,>+~]/.test(prev));
+    if (!specific && !wordStart) continue;
+    // a bare tag name in the middle of a sentence ("click a button.shop-x{") is prose, not a selector
+    if (wordStart && s > lo && /\s/.test(prev) && /[a-zA-Z,]/.test(text[s - 2] || "")) continue;
+    if (c === ":" && /[\w)\]]/.test(prev) && s > lo) continue;      // "a:hover" starts at "a", not ":"
+    // "…for verification.Submit#icon path{" — a full stop glued to a capitalised word ends a sentence;
+    // class names are not capitalised words after prose. Start at the next candidate instead.
+    if (c === "." && /[a-z)]/.test(prev) && /[A-Z]/.test(text[s + 1] || "")) continue;
+    if (isCssPrelude(text.slice(s, open))) return s;
+  }
+  return -1;
+}
+export function stripCapturedCss(input) {
+  let text = String(input || "").replace(CSS_AT_CUT, "");      // "…Your bag is empty@keyframes t…"
+  if (text.indexOf("{") < 0) return text;
+  // literal elements, when a reader serialised markup instead of text
+  text = text.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
+  const rules = [];                       // { s, e, strong } — strong: the prelude is unmistakably CSS
+  let from = 0;
+  for (let open = text.indexOf("{"); open >= 0; open = text.indexOf("{", open + 1)) {
+    if (open < from) continue;
+    const end = cssBlockEnd(text, open);
+    const cut = end < 0;                  // the capture cap truncated the stylesheet mid-rule
+    const body = cut ? text.slice(open + 1) : text.slice(open + 1, end - 1);
+    if (!isCssBody(body, cut)) continue;
+    const s = cssPreludeStart(text, open, from);
+    if (s < 0) continue;
+    const prelude = text.slice(s, open);
+    rules.push({ s, e: cut ? text.length : end, strong: /[@.#*:\[&]/.test(prelude) });
+    from = cut ? text.length : end;
+    if (cut) break;
+  }
+  if (!rules.length) return text;
+  // group rules separated only by whitespace or a stray counter ("}}0*{…": a cart badge between two
+  // <style> elements); drop a group if it has a strong rule or more than one rule
+  const groups = [];
+  for (const r of rules) {
+    const g = groups[groups.length - 1];
+    if (g && /^[\s\d]{0,4}$/.test(text.slice(g.e, r.s))) { g.e = r.e; g.n++; g.strong = g.strong || r.strong; }
+    else groups.push({ ...r, n: 1 });
+  }
+  let out = "", pos = 0;
+  for (const g of groups) {
+    if (!g.strong && g.n < 2) continue;
+    let s = g.s;
+    // BEHEADED start (replyTail keeps only the last 500 chars): the text opens mid-stylesheet, with
+    // the tail of a selector ("v:has(> svg){…}") or of a declaration block ("…ain-style: }*,:before{…}").
+    if (pos === 0) {
+      const head = text.slice(0, s);
+      const frag = /^([^{}]{1,120})\{([^]*)\}\s*$/.exec(head);
+      if (/^[a-z0-9_-]{0,29}[-_0-9][a-z0-9_-]{0,29}\s*$/.test(head) && head.length <= 30) s = 0;   // "87- " of "#widget-icon--r87- path"
+      else if (frag && !CSS_STOP.test(frag[1]) && /[.#:\[\]()>~+*=]/.test(frag[1]) && isCssBody(frag[2])) s = 0;
+      else if (head.endsWith("}") && !/[{}]/.test(head.slice(0, -1)) && head.length <= 700 && /:/.test(head)
+        && /^[^;]{0,200}(;\s*((--[\w-]+|-?[a-z][a-z-]{1,40})\s*:[^;{}]*)?)*\}$/.test(head)) s = 0;
+    }
+    if (s < pos) continue;
+    out += text.slice(pos, s) + " ";
+    pos = g.e;
+  }
+  // CUT TAIL: the capture cap ("…") can fall inside the next rule's prelude, before its "{":
+  // "…}*::-webkit-scrollbar…". Right after a removed rule, and only when the cap marker is there.
+  // The fragment must itself tokenise as a selector list, so the rest of a sentence that continues
+  // after an inline icon style ("…Hip Carrier ⟨style⟩ to your cart, you can see the t…") is kept.
+  const tail = text.slice(pos);
+  const cutSel = /^\s*([@.#*:\[&][^{}?!\n]{0,300}?)…\s*$/.exec(tail);
+  if (pos > 0 && cutSel && isCutPrelude(cutSel[1])) return out;
+  return out + tail;
+}
+
 // Inline (non-line) noise: ARIA status text glued to the prose + template artifacts.
 // The status always starts with the BOT'S NAME (capitalized, 1-3 words) — anchoring on that
 // keeps the strip from nibbling the preceding prose.
 const GEN_STATUS = /\b[A-Z][\w'’-]{1,15}(?:\s[A-Z][\w'’-]{1,15}){0,2}\s(?:has\s(?:completed|finished)|is)\sgenerating\s(?:a|an|the)\s(?:response|answer)[.…]?\s*/g;
 function stripInlineNoise(text) {
-  return text
+  return stripCapturedCss(text)
     .replace(GEN_STATUS, "")
     // Envive's new shadow-DOM leaks inline SVG-icon CSS into the message text, e.g.
     // "#widget-icon--re- path, #widget-icon--re- rect { fill: var(--envive-colors-text-link) !important; }".
