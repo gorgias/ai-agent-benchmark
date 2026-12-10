@@ -1124,6 +1124,9 @@ export const WIDGETS = {
   // bot/human labels must be confirmed by the first pilot capture (docs/ADDING-A-PROVIDER.md).
   dixa: {
     scope: { kind: "frame", match: /messenger\.dixa\.io\/widget|dixa-messenger-widget-iframe/ },
+    // The queue line "Waiting for an agent to join" is shown while Dixa's own AI agent joins, so it
+    // is not a take-over when an answer follows it (classify.js statusTransfer).
+    queueThenAnswer: true,
     handover: [/joined the (chat|conversation)/i, /(is |are )?(now )?(assigned|transferred|connected) to (an? )?(agent|colleague|team member|human)/i,
                /\b(connect|transfer|pass)\w*\s+you\s+(to|with)\s+(a|an|one of our|our)\s+(human|agent|colleague|team)/i],
     // Pilot 2026-12-01 (laptop, 22 conversations) + sandbox DOM dumps of every store's home
