@@ -211,7 +211,7 @@ async function fillEmailGate(page, frame) {
 
 // Dixa Messenger home-screen entry, matched by EXACT label (see WIDGETS.dixa). Suggested-question
 // buttons on the same screen are quick-reply chips and must not match.
-const DIXA_ENTRY = /^(start (a|the) conversation|chat with us|send us a message|how can we help( you)?( today)?\??|ask (me|us) (anything|a question)|ein gespräch beginnen|gespräch beginnen|frag mich etwas|commencer une conversation|commencer la conversation|démarrer une conversation|démarrer la conversation)$/i;
+const DIXA_ENTRY = /^(start (a|the) conversation|chat with us|send us a message|how can we help( you)?( today)?\??|ask (me|us) (anything|a question)|say hi!?|start chat|start en samtale|ein gespräch beginnen|gespräch beginnen|frag mich etwas|commencer une conversation|commencer la conversation|démarrer une conversation|démarrer la conversation)$/i;
 
 // Dixa's "Let's get started with your information" modal (CLAIMED stores): inputs name="name"
 // and name="email", submit button "Continue" (en) / "Fortsetzen" (de). Filled with the
@@ -1138,8 +1138,32 @@ export const WIDGETS = {
     //    clicks the first button containing "Start", which is the home-screen entry BEHIND the
     //    modal, so Continue never fired. dixaIdentityForm() fills and submits the modal itself.
     async open(page, mode) {
+      // LOAD RACE (2026-12-10, Fly run on 31 stores). run.js calls open() as soon as navigation
+      // commits, before a consent banner exists, so a single dismiss() up front does nothing.
+      // The banner then renders over the page and the home-screen click never lands: Celtic & Co,
+      // FFS Beauty and Turtle Doves answered with an AI in tools/probe-generic.mjs (which waits
+      // 6 s first) and gave 0 valid from 33 captures here. Pasta Evangelists holds the Dixa loader
+      // until consent is given, so `_dixa_` never appeared within the old 30 s wait. So: keep
+      // dismissing while the loader arrives, accept consent once if it still has not loaded after
+      // 15 s (same idea as the recovery mode in dismiss()), and wait for the home screen to render
+      // before clicking its entry.
       await dismiss(page);
-      await page.waitForFunction(() => window._dixa_ && typeof window._dixa_.invoke === "function", null, { timeout: 30000 });
+      const dixaReady = () => page.evaluate(() => !!(window._dixa_ && typeof window._dixa_.invoke === "function")).catch(() => false);
+      const t0 = Date.now(); let ready = false, accepted = false;
+      while (!(ready = await dixaReady()) && Date.now() - t0 < 45000) {
+        await dismiss(page).catch(() => {});
+        if (!accepted && Date.now() - t0 > 15000) {
+          accepted = true;
+          for (const sel of CONSENT_ACCEPT) {
+            try { const b = page.locator(sel).first(); if (await b.isVisible({ timeout: 300 })) { await b.click({ timeout: 800 }); break; } } catch {}
+          }
+        }
+        await page.waitForTimeout(1500);
+      }
+      if (!ready) throw new Error("Dixa Messenger did not load: window._dixa_ undefined after 45 s");
+      await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(2500);
+      await dismiss(page).catch(() => {});
       await page.evaluate(() => window._dixa_.invoke("setWidgetOpen", true));
       let f = null;
       for (let i = 0; i < 40 && !f; i++) {
@@ -1147,10 +1171,15 @@ export const WIDGETS = {
         if (!f) await page.waitForTimeout(500);
       }
       if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
-      await page.waitForTimeout(3000);
       const composer = f.locator('textarea, [contenteditable="true"]').first();
+      const entry = f.getByRole("button", { name: DIXA_ENTRY }).first();
+      for (let i = 0; i < 40; i++) {
+        if (await composer.isVisible().catch(() => false) || await entry.isVisible().catch(() => false)) break;
+        await page.waitForTimeout(500);
+      }
+      await page.waitForTimeout(1500);
       if (!(await composer.isVisible().catch(() => false))) {
-        const entry = f.getByRole("button", { name: DIXA_ENTRY }).first();
+        await dismiss(page).catch(() => {});
         await entry.click({ timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(3000);
       }
