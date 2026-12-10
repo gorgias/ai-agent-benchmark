@@ -16,6 +16,7 @@ import { fileURLToPath } from "url";
 import { convoSignals } from "./eval-signals.js";
 import { conversationTurnQuality } from "./turn-quality.js";
 import { deriveScores, RESOLUTION_CLASSES } from "./eval-score.js";
+import { serializeScores } from "./scores-io.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCORES = path.join(HERE, "eval-scores.json");
@@ -76,5 +77,5 @@ for (const f of fs.readdirSync(dir).filter((x) => /^scored-.*\.json$/.test(x)).s
     merged++;
   }
 }
-fs.writeFileSync(SCORES, JSON.stringify(all, null, 1));
+fs.writeFileSync(SCORES, serializeScores(all));   // one conversation per line — see scores-io.js
 console.log(`merged ${merged} scores (${bad} rejected, ${gatedTotal} checks signal-gated, judge origin ${EVAL_ORIGIN.origin}) → ${SCORES} now has ${Object.keys(all).length} conversations`);
