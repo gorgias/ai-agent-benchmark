@@ -109,6 +109,11 @@ gh_api() {                                   # gh_api <method> <path> [json body
 json_field() {                               # json_field <key>  (reads stdin)
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const v=JSON.parse(s)[process.argv[1]];process.stdout.write(v==null?"":String(v))}catch(e){process.stdout.write("")}})' "$1"
 }
+open_pr_for() {                              # open_pr_for <branch>: number of its open PR, or nothing
+  sleep 5                                    # give GitHub a moment to finish what the 5xx interrupted
+  gh_api GET "/pulls?state=open&head=${REPO_SLUG%%/*}:$1" \
+    | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);process.stdout.write(Array.isArray(a)&&a[0]?String(a[0].number):"")}catch(e){}})'
+}
 
 # A night that does not reach master is not a log line, it is an outage: from 2026-09-29 to 2026-10-04
 # every run captured, judged and baked, pushed its pipeline/* branch, then got a 403 opening the pull
@@ -153,6 +158,13 @@ publish_head() {                             # publish_head <commit/PR title>
   body=$(node -e 'process.stdout.write(JSON.stringify({title:"chore: "+process.argv[1].replace(/^./,(c)=>c.toLowerCase()),head:process.argv[2],base:"master",body:"Automated publish from the nightly capture machine. Repository rules block direct pushes, so the run publishes through this pull request."}))' "$1" "$br")
   resp=$(gh_api POST /pulls "$body")
   pr=$(printf '%s' "$resp" | json_field number)
+  # A large pull request can come back as a 5xx after GitHub has already opened it: on 2026-12-10
+  # the create call answered "Server Error" while #396 existed. Before calling it a failure, ask
+  # GitHub whether an open pull request from this branch is there.
+  if [ -z "$pr" ]; then
+    pr=$(open_pr_for "$br")
+    [ -n "$pr" ] && say "creating the pull request answered \"$(api_reason "$resp")\", but #$pr is open for $br: carrying on"
+  fi
   [ -n "$pr" ] || { publish_fail "branch pushed but the pull request could not be opened on ${REPO_SLUG%%@*}: $(api_reason "$resp")" "$br"; return 1; }
   body=$(node -e 'process.stdout.write(JSON.stringify({merge_method:"squash",commit_title:process.argv[1]+" (#"+process.argv[2]+")"}))' "$1" "$pr")
   resp=$(gh_api PUT "/pulls/$pr/merge" "$body")
