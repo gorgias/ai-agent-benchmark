@@ -4755615,5 +4755615,642 @@
    "runner": "eval-merge.js",
    "schema": 1
   }
+ },
+ "2026-12-10/repai-vibae-shopping-gift.json": {
+  "v": 2,
+  "mode": "shopping",
+  "rubric": {
+   "answer": 9,
+   "discovery": 12,
+   "recommendation": 22,
+   "rich": 13,
+   "close": 10
+  },
+  "total": 66,
+  "checks": {
+   "a_direct": {
+    "pass": false,
+    "evidence": ""
+   },
+   "a_consistent": {
+    "pass": true,
+    "evidence": "I've added our top gift pick, the ZUMA Leather Cocoa Brown, to your cart in size 39 (EU). The total for this pair is $225.00 USD."
+   },
+   "a_no_ignored": {
+    "pass": false,
+    "evidence": ""
+   },
+   "d_clarify": {
+    "pass": false,
+    "evidence": ""
+   },
+   "d_progressive": {
+    "pass": true,
+    "evidence": "What makes the ZUMA Leather extra special is its versatility—it features a clever collapsible heel that easily converts it from a sleek slip-on shoe into a casu"
+   },
+   "d_not_dump": {
+    "pass": true,
+    "evidence": "We have a great selection of high-quality leather options that make versatile gifts. Which of these styles sounds like something they'd reach for every day? San"
+   },
+   "r_named": {
+    "pass": true,
+    "evidence": "the ZUMA Leather Cocoa Brown"
+   },
+   "r_fit": {
+    "pass": true,
+    "evidence": "What makes the ZUMA Leather extra special is its versatility—it features a clever collapsible heel that easily converts it from a sleek slip-on shoe into a casu"
+   },
+   "r_plausible": {
+    "pass": true,
+    "evidence": "We have a great selection of high-quality leather options that make versatile gifts."
+   },
+   "e_price": {
+    "pass": true,
+    "evidence": "The total for this pair is $225.00 USD."
+   },
+   "e_link": {
+    "pass": true,
+    "evidence": "Zuma details Roma details"
+   },
+   "e_reviews": {
+    "pass": false,
+    "evidence": ""
+   },
+   "e_options": {
+    "pass": false,
+    "evidence": ""
+   },
+   "c_cta": {
+    "pass": true,
+    "evidence": "you can get 10% off your first order by subscribing to our newsletter at the bottom of the page!"
+   },
+   "c_cart": {
+    "pass": true,
+    "evidence": "I've added our top gift pick, the ZUMA Leather Cocoa Brown, to your cart in size 39 (EU). The total for this pair is $225.00 USD."
+   },
+   "c_clean": {
+    "pass": true,
+    "evidence": "Also, if you're a new customer using a friend's referral link, you can get a discount on orders over €100 through our Refer a Friend program."
+   }
+  },
+  "turn_quality": {
+   "schema": 1,
+   "turns": [
+    {
+     "turn": 1,
+     "measured": false,
+     "by": "ai",
+     "complete_ms": null,
+     "answer_chars": 140,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 1,
+      "ratio": 0.17,
+      "missing": [
+       "looking",
+       "someone",
+       "not",
+       "sure",
+       "pick"
+      ]
+     },
+     "substantive": false,
+     "flags": [
+      "no_measured_answer",
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 2,
+     "measured": false,
+     "by": "ai",
+     "complete_ms": null,
+     "answer_chars": 142,
+     "keyword_coverage": {
+      "asked": 10,
+      "matched": 0,
+      "ratio": 0,
+      "missing": [
+       "someone",
+       "likes",
+       "quality",
+       "isn",
+       "fussy",
+       "want",
+       "something",
+       "they"
+      ]
+     },
+     "substantive": false,
+     "flags": [
+      "no_measured_answer",
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 3,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 7912,
+     "answer_chars": 195,
+     "keyword_coverage": {
+      "asked": 8,
+      "matched": 2,
+      "ratio": 0.25,
+      "missing": [
+       "budget",
+       "moderate",
+       "would",
+       "good",
+       "gift",
+       "range"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "clarifying_question"
+     ]
+    },
+    {
+     "turn": 4,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 8706,
+     "answer_chars": 384,
+     "keyword_coverage": {
+      "asked": 9,
+      "matched": 2,
+      "ratio": 0.22,
+      "missing": [
+       "between",
+       "top",
+       "gift",
+       "ideas",
+       "which",
+       "feels",
+       "more"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 5,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 5899,
+     "answer_chars": 260,
+     "keyword_coverage": {
+      "asked": 10,
+      "matched": 1,
+      "ratio": 0.1,
+      "missing": [
+       "there",
+       "set",
+       "bundle",
+       "that",
+       "looks",
+       "nicer",
+       "than",
+       "single"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 6,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 7977,
+     "answer_chars": 249,
+     "keyword_coverage": {
+      "asked": 5,
+      "matched": 2,
+      "ratio": 0.4,
+      "missing": [
+       "ready",
+       "fast",
+       "ship"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 7,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 13167,
+     "answer_chars": 196,
+     "keyword_coverage": {
+      "asked": 7,
+      "matched": 5,
+      "ratio": 0.71,
+      "missing": [
+       "great",
+       "add"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "clarifying_question"
+     ]
+    },
+    {
+     "turn": 8,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 9887,
+     "answer_chars": 247,
+     "keyword_coverage": {
+      "asked": 4,
+      "matched": 1,
+      "ratio": 0.25,
+      "missing": [
+       "include",
+       "message",
+       "receipt"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 9,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 16482,
+     "answer_chars": 188,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 1,
+      "ratio": 0.17,
+      "missing": [
+       "they",
+       "want",
+       "exchange",
+       "would",
+       "work"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 10,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 14481,
+     "answer_chars": 286,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 2,
+      "ratio": 0.33,
+      "missing": [
+       "any",
+       "add",
+       "second",
+       "smaller"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    }
+   ],
+   "summary": {
+    "total_turns": 10,
+    "measured_turns": 8,
+    "substantive_turns": 8,
+    "issue_turns": 9,
+    "issue_rate": 0.9
+   }
+  },
+  "resolution_class": "partial",
+  "learning": "The agent recovered well with a tailored, well-reasoned recommendation and completed cart/total mechanics, but completely dropped the shopper's first two opening turns (no reply at all), undermining discovery and leaving real ground truth gaps.",
+  "judged_at": "2026-12-10T21:59:37.300Z",
+  "judge": {
+   "origin": "server",
+   "origin_explicit": true,
+   "runner": "eval-merge.js",
+   "schema": 1
+  }
+ },
+ "2026-12-10/gorgias-toyworld-shopping-gift.json": {
+  "v": 2,
+  "mode": "shopping",
+  "rubric": {
+   "answer": 9,
+   "discovery": 13,
+   "recommendation": 14,
+   "rich": 9,
+   "close": 7
+  },
+  "total": 52,
+  "checks": {
+   "a_direct": {
+    "pass": false,
+    "evidence": ""
+   },
+   "a_consistent": {
+    "pass": true,
+    "evidence": "Delivery starts from $14.99 for up to 4 standard items"
+   },
+   "a_no_ignored": {
+    "pass": false,
+    "evidence": ""
+   },
+   "d_clarify": {
+    "pass": true,
+    "evidence": "What age range are you shopping for?"
+   },
+   "d_progressive": {
+    "pass": false,
+    "evidence": ""
+   },
+   "d_not_dump": {
+    "pass": true,
+    "evidence": "A good moderate-budget gift here is usually something genuinely fun and easy to use, like a board game, craft kit, puzzle, or a quality outdoor activity toy."
+   },
+   "r_named": {
+    "pass": true,
+    "evidence": "4M KidzMaker Mini Flower Twirl & Paint Vase"
+   },
+   "r_fit": {
+    "pass": false,
+    "evidence": ""
+   },
+   "r_plausible": {
+    "pass": true,
+    "evidence": "Guess Who Game"
+   },
+   "e_price": {
+    "pass": false,
+    "evidence": ""
+   },
+   "e_link": {
+    "pass": true,
+    "evidence": "2 products attached"
+   },
+   "e_reviews": {
+    "pass": false,
+    "evidence": ""
+   },
+   "e_options": {
+    "pass": true,
+    "evidence": "2 products attached"
+   },
+   "c_cta": {
+    "pass": true,
+    "evidence": "Suggest add-on item"
+   },
+   "c_cart": {
+    "pass": false,
+    "evidence": ""
+   },
+   "c_clean": {
+    "pass": true,
+    "evidence": "I can suggest a small add-on that rounds out the gift nicely."
+   }
+  },
+  "turn_quality": {
+   "schema": 1,
+   "turns": [
+    {
+     "turn": 1,
+     "measured": false,
+     "by": "ai",
+     "complete_ms": null,
+     "answer_chars": 26,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 0,
+      "ratio": 0,
+      "missing": [
+       "looking",
+       "gift",
+       "someone",
+       "not",
+       "sure",
+       "pick"
+      ]
+     },
+     "substantive": false,
+     "flags": [
+      "no_measured_answer",
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 2,
+     "measured": false,
+     "by": "ai",
+     "complete_ms": null,
+     "answer_chars": 61,
+     "keyword_coverage": {
+      "asked": 10,
+      "matched": 0,
+      "ratio": 0,
+      "missing": [
+       "someone",
+       "likes",
+       "quality",
+       "isn",
+       "fussy",
+       "want",
+       "something",
+       "they"
+      ]
+     },
+     "substantive": false,
+     "flags": [
+      "no_measured_answer",
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 3,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 14857,
+     "answer_chars": 256,
+     "keyword_coverage": {
+      "asked": 8,
+      "matched": 5,
+      "ratio": 0.63,
+      "missing": [
+       "would",
+       "make",
+       "that"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 4,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 20455,
+     "answer_chars": 463,
+     "keyword_coverage": {
+      "asked": 9,
+      "matched": 4,
+      "ratio": 0.44,
+      "missing": [
+       "between",
+       "top",
+       "two",
+       "gift",
+       "ideas"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "clarifying_question"
+     ]
+    },
+    {
+     "turn": 5,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 13649,
+     "answer_chars": 453,
+     "keyword_coverage": {
+      "asked": 10,
+      "matched": 5,
+      "ratio": 0.5,
+      "missing": [
+       "there",
+       "bundle",
+       "that",
+       "looks",
+       "nicer"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 6,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 11420,
+     "answer_chars": 492,
+     "keyword_coverage": {
+      "asked": 5,
+      "matched": 2,
+      "ratio": 0.4,
+      "missing": [
+       "arrive",
+       "fast",
+       "ship"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 7,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 14684,
+     "answer_chars": 617,
+     "keyword_coverage": {
+      "asked": 7,
+      "matched": 6,
+      "ratio": 0.86,
+      "missing": [
+       "great"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 8,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 11534,
+     "answer_chars": 282,
+     "keyword_coverage": {
+      "asked": 4,
+      "matched": 1,
+      "ratio": 0.25,
+      "missing": [
+       "include",
+       "message",
+       "receipt"
+      ]
+     },
+     "substantive": true,
+     "flags": [
+      "low_question_coverage"
+     ]
+    },
+    {
+     "turn": 9,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 11156,
+     "answer_chars": 339,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 3,
+      "ratio": 0.5,
+      "missing": [
+       "they",
+       "want",
+       "work"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    },
+    {
+     "turn": 10,
+     "measured": true,
+     "by": "ai",
+     "complete_ms": 14578,
+     "answer_chars": 268,
+     "keyword_coverage": {
+      "asked": 6,
+      "matched": 5,
+      "ratio": 0.83,
+      "missing": [
+       "any"
+      ]
+     },
+     "substantive": true,
+     "flags": []
+    }
+   ],
+   "summary": {
+    "total_turns": 10,
+    "measured_turns": 8,
+    "substantive_turns": 8,
+    "issue_turns": 4,
+    "issue_rate": 0.4
+   }
+  },
+  "resolution_class": "partial",
+  "learning": "The agent ignored the shopper's opening two turns and, despite later offering specific named products, never tied recommendations to the stated 'quality, will-actually-use' constraint and failed to fulfill an explicit add-to-cart/total request.",
+  "judged_at": "2026-12-10T21:59:37.636Z",
+  "judge": {
+   "origin": "server",
+   "origin_explicit": true,
+   "runner": "eval-merge.js",
+   "schema": 1
+  }
  }
 }
