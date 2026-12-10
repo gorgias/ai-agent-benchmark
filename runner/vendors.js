@@ -1540,6 +1540,10 @@ export const STORES = [
   { key: "gorgias-evdnce",          candidate: true, vendor: "Gorgias", store: "EVDNCE",                   url: "https://evdnce.com",                       widget: "gorgias" },
   { key: "gorgias-sustainablevillage", candidate: true, vendor: "Gorgias", store: "Sustainable Village",   url: "https://sustainablevillage.com",           widget: "gorgias", us: true },
   { key: "gorgias-benibeca",        candidate: true, vendor: "Gorgias", store: "Benibeca UAE",             url: "https://uae.benibeca.com",                 widget: "gorgias" },
+  // tarte cosmetics, added 2026-12-10 on request (Max). Verified by curl the same day: the home page
+  // serves config.gorgias.chat/bundle-loader and #gorgias-chat-container, and no other chat vendor.
+  // candidate until it captures end to end.
+  { key: "gorgias-tarte",           candidate: true, vendor: "Gorgias", store: "tarte cosmetics",          url: "https://tartecosmetics.com",               widget: "gorgias", us: true },
   { key: "gorgias-bbqaid",          candidate: true, vendor: "Gorgias", store: "BBQ Aid",                  url: "https://bbqaidtools.com",                  widget: "gorgias", us: true },
   { key: "gorgias-armadamerch",     candidate: true, vendor: "Gorgias", store: "Armada Merch",             url: "https://armadamerch.com",                  widget: "gorgias", us: true },
   { key: "gorgias-redlighttherapy", candidate: true, vendor: "Gorgias", store: "Red Light Therapy UK",     url: "https://red-light-therapy.co.uk",          widget: "gorgias", locale: "en-GB" },
