@@ -50,7 +50,7 @@ export function rederiveHandover(conv) {
     // After a (stored) transfer every later turn is the human's; nothing further to classify.
     if (t.by !== "ai" && !t.handover) continue;
     const raw = t.replyText || t.replyTail || "";
-    const status = statusTransfer(raw);
+    const status = statusTransfer(raw, WIDGETS[conv.widget]);
     const hv = status ? { hit: status, kind: "transfer" } : classifyHandover(stripWidgetChrome(raw, t.q || ""), extra, names);
     if (hv && hv.kind === "transfer") {
       if (!t.handover) { t.handover = true; t.handover_hit = hv.hit; t.handover_rederived = "transfer"; delete t.handover_offer; changes.push(`T${t.turn || i + 1}:transfer`); }

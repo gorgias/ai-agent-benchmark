@@ -605,7 +605,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
       // avoidable cause of unusable captures (2026-09-28 audit).
       // A widget status line ("Routed to human agent", "An agent is joining", a "Live Agent" sender) is
       // stripped as chrome before classifyHandover sees the text, so check the raw delta for it first.
-      const status = statusTransfer(handoverSource);
+      const status = statusTransfer(handoverSource, w);
       const hv = status ? { hit: status, kind: "transfer" } : classifyHandover(stripWidgetChrome(handoverSource, q), w.handover, [store.store, store.vendor, ...(store.personas || [])]);
       const handover = hv && hv.kind === "transfer" ? hv.hit : null;
       const handoverOffer = hv && hv.kind === "offer" ? hv.hit : null;
