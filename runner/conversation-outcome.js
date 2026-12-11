@@ -12,7 +12,7 @@
 // That is the THIRD divergence of this shape found in one day (trailing window, lane weights,
 // and now outcome derivation), all with one cause: the diagnostic re-implementing the baker.
 // Anything that needs an outcome imports this.
-import { convoOutcome, isHandoffOnly, classifyHandover, statusTransfer } from "./classify.js";
+import { convoOutcome, isHandoffOnly, classifyHandover, statusTransfer, offlineFormRepeats } from "./classify.js";
 import { stripWidgetChrome } from "./reply-clean.js";
 import { WIDGETS, STORES } from "./vendors.js";
 
@@ -82,21 +82,37 @@ export function rederiveHandover(conv) {
  * The mutation is deliberate and matches the baker: downstream consumers read `replyClean`
  * (deflection detection on the agent's prose, not on surviving suggested-reply chips) and rely
  * on a handoff-only turn having had its latency cleared, so it cannot be counted as a fast
- * answer for validity or for the latency mean.
+ * answer for validity or for the latency mean. The same holds for a repeated offline auto-reply
+ * (`offline_form`).
  */
 export function deriveOutcome(conv) {
   // Hand-offs are re-derived with the current classifier first (see rederiveHandover above), so a
   // conversation captured under older rules is counted exactly as a new capture would be.
   rederiveHandover(conv);
+  const aiTurns = [];
   for (const t of conv.turns || []) {
     if (t.by !== "ai") continue;
     const clean = stripWidgetChrome(t.replyText || t.replyTail || "", t.q || "");
     t.replyClean = clean;
+    if (!t.unsent) aiTurns.push(t);
     if (!t.handover && isHandoffOnly(clean)) {
       t.handoff_cta = true;
       t.complete_ms = null;
       t.ai_latency_ms = null;
     }
   }
+  // OFFLINE AUTO-REPLY re-derivation (classify.js offlineFormRepeats): the same "our advisors are
+  // unavailable, fill in the form / contact us during opening hours" line returned to two or more
+  // questions is a canned away message, not an answer. Drop its latency so it is neither a timed
+  // answer (validity, latency mean) nor an automated one. Every vendor, every stored conversation.
+  // A turn whose replyText was captured as the question echo alone cleans to "" — read its
+  // replyTail instead, which still holds the reply (zendesk-diptyqueparis turn 4, every capture).
+  const offline = offlineFormRepeats(aiTurns.map((t) => t.replyClean || stripWidgetChrome(t.replyTail || "", t.q || "")));
+  aiTurns.forEach((t, i) => {
+    if (!offline[i] || t.handover) return;
+    t.offline_form = true;
+    t.complete_ms = null;
+    t.ai_latency_ms = null;
+  });
   return convoOutcome(conv.turns || []);
 }

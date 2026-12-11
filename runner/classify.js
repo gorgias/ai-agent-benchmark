@@ -291,6 +291,68 @@ export function isHandoffOnly(cleanedReply) {
 }
 
 
+// OFFLINE AUTO-REPLY — a live-chat widget with nobody (and no AI) behind it answers every message
+// with the same canned line: "Our advisors are currently unavailable, please fill in the form above
+// or contact us during our opening hours. Our team will get back to you." It lands in ~2 s, so
+// untreated it reads as a fast, 100%-automated answer (zendesk-diptyqueparis: 30 conversations × 10
+// identical French replies, automation 100%, judged quality 0 — 2026-12-10 audit). It is the
+// "offline / leave a message" fallback NOANSWER_RE describes, only longer than its $-anchored tail.
+//
+// Three conditions, ALL required, identical for every vendor:
+//   1. the reply says the staff / chat is UNAVAILABLE right now (unavailable, offline, away, closed,
+//      outside opening hours — English and French);
+//   2. it REDIRECTS to an asynchronous route (fill in the form, leave a message or your details,
+//      contact us during opening hours, we will get back to you);
+//   3. the SAME reply comes back, character for character once whitespace and case are normalised,
+//      to at least two different questions in the conversation.
+// (3) is the guard that keeps real answers out (the false-gate lesson): generated prose varies from
+// question to question, a canned auto-reply does not. A real answer that mentions opening hours or
+// a contact form in passing fails (1); an assistant that says once "our advisors are offline right
+// now, but I can help" and then answers fails (2) and (3). Caller passes chrome-stripped replies.
+// The French patterns use \p{L} lookarounds: JS \b is ASCII-only and misfires next to é/è/à.
+const OFFLINE_MAX_LEN = 600;   // a canned line, not a page of scraped text that happens to match
+const EN_AWAY = String.raw`(?:(?:currently|momentarily|temporarily|now|presently|all|still) )*(?:unavailable|offline|away|closed|busy|out of (?:the )?office)`;
+const OFFLINE_UNAVAILABLE_RE = [
+  new RegExp(String.raw`\b(?:agents?|advisors?|team|staff|representatives?|specialists?|experts?|operators?|support|customer (?:service|care|support)|(?:live )?chat|we|everyone|office|store)\b[^.!?\n]{0,40}?(?:\b(?:is|are|am)\b|['’]re|['’]s) (?:not (?:currently |yet )?(?:available|online|here|around)\b|${EN_AWAY}\b)`, "i"),
+  /\b(?:might|may|will|can) ?not be (?:available|online)\b/i,
+  /\bno (?:agents?|advisors?|one|team members?|representatives?) (?:is|are) (?:currently )?(?:available|online)\b/i,
+  /\bis (?:now|currently) closed\b/i,
+  /\boutside (?:of )?(?:our )?(?:business|opening|office|working|support|chat|service) hours\b/i,
+  /\b(?:when|once|as soon as) we(?:['’]re| are) back\b|\bwe(?:['’]ll| will) be back (?:online|soon|in the office)\b|\bback online at\b/i,
+  /(?<!\p{L})(?:conseill(?:er|ère)s?|agents?|équipes?|collaborateurs?|experts?|service client(?:èle)?|chat|boutique)(?!\p{L})[^.!?\n]{0,50}?(?<!\p{L})(?:indisponibles?|pas (?:encore |actuellement |joignables? )?disponibles?|absente?s?|hors ligne|fermée?s?|injoignables?)(?!\p{L})/iu,
+  /(?<!\p{L})nous (?:sommes (?:actuellement |momentanément |temporairement )?(?:indisponibles|absents|hors ligne|fermés)|ne sommes pas (?:actuellement |encore )?(?:disponibles|en ligne|joignables))(?!\p{L})/iu,
+  /(?<!\p{L})en dehors de(?:s| nos) (?:horaires|heures)(?!\p{L})/iu,
+];
+const OFFLINE_REDIRECT_RE = [
+  /\b(?:fill (?:in|out)|complete|use|submit) (?:the|this|our|a) (?:(?:contact|enquiry|inquiry|online|web) )?form\b/i,
+  /\bleave (?:us )?(?:a|your) (?:message|details|name|e-?mail|contact)/i,
+  /\b(?:provide|share|enter|give) (?:us (?:with )?)?your (?:name|e-?mail|details|contact)/i,
+  /\b(?:contact|reach(?: out to)?|get in touch with|message|write to|e-?mail|call) us (?:again )?(?:during|within|in) (?:our )?(?:\w+ )?hours\b/i,
+  /\b(?:get|come|be|write) back to you\b|\b(?:will|['’]ll) (?:e-?mail|reply to|respond to|contact|get in touch with|reach out to) you\b|\be-?mail you (?:back|once|when|as soon as)\b/i,
+  /\b(?:reply|respond|answer)(?: to you)? (?:by|via) e-?mail\b|\b(?:send|drop) us (?:a message|an e-?mail)\b/i,
+  /(?<!\p{L})remplir (?:le|ce|notre|un) formulaire|(?<!\p{L})formulaire (?:de contact|ci-dessus|ci-dessous)(?!\p{L})/iu,
+  /(?<!\p{L})laiss(?:er|ez)[- ](?:nous )?(?:un message|vos coordonnées|votre (?:message|e-?mail|adresse|nom))/iu,
+  /(?<!\p{L})(?:nous contacter|contactez[- ]nous|nous écrire|écrivez[- ]nous|nous joindre) (?:pendant|durant|aux|lors de) (?:nos |les )?(?:horaires|heures)(?!\p{L})/iu,
+  /(?<!\p{L})(?:revenir|reviendr(?:a|ons|ont)) vers vous(?!\p{L})|(?<!\p{L})vous (?:répondr|recontacter)(?:a|ons|ont)(?!\p{L})/iu,
+];
+// ONE reply: states unavailability AND redirects to an asynchronous route. Not sufficient on its
+// own to discount a turn — see offlineFormRepeats.
+export function isOfflineForm(cleanedReply) {
+  const t = String(cleanedReply || "").replace(/\s+/g, " ").trim();
+  if (!t || t.length > OFFLINE_MAX_LEN) return false;
+  return OFFLINE_UNAVAILABLE_RE.some((re) => re.test(t)) && OFFLINE_REDIRECT_RE.some((re) => re.test(t));
+}
+const normReply = (s) => String(s || "").toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+// For the chrome-stripped replies of ONE conversation's AI turns, in order: which of them are an
+// offline auto-reply that occurs at least twice, identically. Returns one boolean per reply.
+export function offlineFormRepeats(cleanedReplies) {
+  const keys = (cleanedReplies || []).map(normReply);
+  const count = new Map();
+  for (const k of keys) if (k) count.set(k, (count.get(k) || 0) + 1);
+  return keys.map((k, i) => !!k && count.get(k) >= 2 && isOfflineForm(cleanedReplies[i]));
+}
+
+
 // DEFLECTION — the AI keeps the chat (no human joins) but pushes resolution OUT of the
 // channel: "email us at…", "call us", "contact our support team". For the automation-rate
 // metric this is NOT automation — the shopper leaves the chat unresolved. Deliberately
@@ -372,7 +434,12 @@ export function convoOutcome(turns) {
   // An OFFER of human help (t.handover_offer — see classifyHandover) keeps the conversation going
   // but still means the AI proposed moving the job off itself, so it counts against automation
   // exactly as the transfer it used to be recorded as did (deflected instead of handover).
-  const deflectHit = attempted.map((t) => (t.handoff_cta ? "talk-to-human" : t.handover_offer ? `offer: ${t.handover_hit || "human help"}` : detectDeflection(t.replyClean != null ? t.replyClean : t.replyTail))).find(Boolean) || null;
+  // An OFFLINE AUTO-REPLY repeated across turns (t.offline_form, stamped upstream by deriveOutcome
+  // from offlineFormRepeats) is not a timed answer. A conversation made only of them therefore has
+  // no timed answer and is no_answer — the same place the "we're away, leave a message" fallbacks
+  // caught at capture already land. If the AI did answer other turns, sending the shopper to an
+  // offline form on the rest is an out-of-channel punt: deflected.
+  const deflectHit = attempted.map((t) => (t.handoff_cta ? "talk-to-human" : t.offline_form ? "offline-form" : t.handover_offer ? `offer: ${t.handover_hit || "human help"}` : detectDeflection(t.replyClean != null ? t.replyClean : t.replyTail))).find(Boolean) || null;
   let outcome;
   if (timed.length === 0 && !anyHandoffCta) outcome = "no_answer";
   else if (hadHandover) outcome = "handover";

@@ -400,3 +400,73 @@ test("a bot or persona joining the thread is not a handover (Dixa pilot 2026-12-
   assert.ok(detectHandover("Sébastien a rejoint la conversation", [], ["Rosemood", "Dixa", "Anna"]));
   assert.ok(detectHandover("Sarah has joined the conversation", [], ["Naked Wines", "Dixa"]));
 });
+
+// ---- offline auto-reply repeated across turns is not an answer (2026-12-10 audit) ----
+import { isOfflineForm, offlineFormRepeats } from "./classify.js";
+const OFFLINE_FR = "Diptyque Nos conseillers étant momentanément indisponibles, nous vous invitons à remplir le formulaire ci-dessus ou à nous contacter pendant nos horaires d’ouverture. Notre équipe se fera un plaisir de revenir vers vous dans les meilleurs délais.";
+const OFFLINE_EN = "Unfortunately, our team is currently offline! Feel free to reach out to us during our operating hours, or leave your details and we'll get back to you.";
+
+test("isOfflineForm: 'staff unavailable + use the form / leave a message' in French and English", () => {
+  assert.equal(isOfflineForm(OFFLINE_FR), true);
+  assert.equal(isOfflineForm(OFFLINE_EN), true);
+  assert.equal(isOfflineForm("Nous ne sommes pas disponibles pour le moment. Laissez-nous un message et nous vous répondrons dès que possible."), true);
+  assert.equal(isOfflineForm("Notre service client est actuellement fermé. Merci de remplir le formulaire de contact, nous reviendrons vers vous rapidement."), true);
+  assert.equal(isOfflineForm("We’re not available right now. Please leave your details so we can get back to you soon!"), true);
+  assert.equal(isOfflineForm("Hello! We are currently away from our computers, but please leave us a message and someone from our team will email you back as soon as possible."), true);
+  assert.equal(isOfflineForm("Our team is currently outside of business hours. We’ll grab a few quick details from you now, and we’ll get back to you as soon as we’re back online."), true);
+  assert.equal(isOfflineForm("All of our agents are busy at the moment. Please fill out the form and we will reply by email."), true);
+});
+test("isOfflineForm: needs BOTH halves — unavailability alone or a form alone is not an offline reply", () => {
+  // opening hours + an optional contact form, no unavailability
+  assert.equal(isOfflineForm("Our boutiques are open Monday to Saturday, 10am to 7pm. Standard delivery takes 3 to 5 business days and returns are free within 30 days. There is also a contact form on the Help page if that is easier for you."), false);
+  assert.equal(isOfflineForm("Nos boutiques sont ouvertes du lundi au samedi de 10h à 19h. La livraison standard prend 3 à 5 jours ouvrés et les retours sont gratuits sous 30 jours. Un formulaire de contact est aussi disponible sur la page Aide si vous préférez."), false);
+  // unavailability, but the assistant answers instead of redirecting
+  assert.equal(isOfflineForm("Our advisors are unavailable right now, but I can help: your order ships within 2 business days."), false);
+  assert.equal(isOfflineForm("Nos conseillers sont indisponibles ce soir, mais je peux vous aider : votre commande est expédiée sous 48 heures."), false);
+  // everyday words that only look like the signal
+  assert.equal(isOfflineForm("We ship orders right away. You can also fill out the contact form and we will get back to you."), false);
+  assert.equal(isOfflineForm("That colour is unavailable in size M, but the navy one is in stock at $48."), false);
+  assert.equal(isOfflineForm(""), false);
+  assert.equal(isOfflineForm(null), false);
+});
+test("offlineFormRepeats: only an offline reply that comes back identically is flagged", () => {
+  const real = "Returns are free within 30 days of delivery. Start one from your order page and print the prepaid label.";
+  assert.deepEqual(offlineFormRepeats([OFFLINE_FR, OFFLINE_FR, OFFLINE_FR]), [true, true, true]);
+  assert.deepEqual(offlineFormRepeats([real, OFFLINE_EN, OFFLINE_EN]), [false, true, true]);
+  // whitespace, case and typographic apostrophes do not hide a repeat
+  assert.deepEqual(offlineFormRepeats([OFFLINE_FR, OFFLINE_FR.replace(/’/g, "'").replace(/ /g, "  ").toUpperCase()]), [true, true]);
+  // said once: never flagged, whatever it says
+  assert.deepEqual(offlineFormRepeats([OFFLINE_EN, real, "Shipping takes 3 to 5 business days."]), [false, false, false]);
+  // the same REAL answer given twice is not an offline reply
+  assert.deepEqual(offlineFormRepeats([real, real]), [false, false]);
+  // two different offline wordings are two replies, not a repeat
+  assert.deepEqual(offlineFormRepeats([OFFLINE_EN, OFFLINE_EN + " Thank you for your patience."]), [false, false]);
+  assert.deepEqual(offlineFormRepeats(["", "", null]), [false, false, false]);
+  assert.deepEqual(offlineFormRepeats([]), []);
+});
+test("offlineFormRepeats: a long reply that merely contains the phrases is left alone", () => {
+  const long = "Here is everything about delivery. ".repeat(20) + OFFLINE_EN;
+  assert.ok(long.length > 600);
+  assert.deepEqual(offlineFormRepeats([long, long]), [false, false]);
+});
+test("convoOutcome: a conversation made only of repeated offline replies is NO_ANSWER, never automated", () => {
+  const turns = Array.from({ length: 10 }, () => ({ by: "ai", complete_ms: null, offline_form: true, replyClean: OFFLINE_FR }));
+  const o = convoOutcome(turns);
+  assert.equal(o.outcome, "no_answer");
+  assert.equal(o.automated, false);
+  assert.equal(convoValidity(turns).valid, false);
+});
+test("convoOutcome: real answers, then the offline reply for the rest = DEFLECTED", () => {
+  const turns = [
+    { by: "ai", complete_ms: 6000, replyClean: "Standard shipping takes 3 to 5 business days." },
+    { by: "ai", complete_ms: 7000, replyClean: "Yes, you can return it within 30 days for a full refund." },
+    { by: "ai", complete_ms: 6500, replyClean: "The navy one is $48 and runs true to size." },
+    { by: "ai", complete_ms: null, offline_form: true, replyClean: OFFLINE_EN },
+    { by: "ai", complete_ms: null, offline_form: true, replyClean: OFFLINE_EN },
+  ];
+  const o = convoOutcome(turns);
+  assert.equal(o.outcome, "deflected");
+  assert.equal(o.deflect_hit, "offline-form");
+  assert.equal(o.timed, 3);
+  assert.equal(convoValidity(turns).valid, true);
+});
