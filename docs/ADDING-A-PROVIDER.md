@@ -261,6 +261,13 @@ its launcher or composer mounting. To include the new vendor:
 
 A store the service accepts still has to pass steps 5 and 6 before its conversations are trusted.
 
+### Add the vendor to the nightly capture
+
+The nightly run only captures the vendors named in the `INCLUDE` default of `server/capture.sh`.
+Add the vendor's name there, spelled exactly as in `vendors.js`. Without it the stores sit in
+`vendors.js` and the nightly run never opens them, so the vendor never reaches the 15
+conversations per lane it needs to be ranked.
+
 ---
 
 ## When the vendor appears on the board
@@ -292,4 +299,5 @@ three to five stores. Lane weights are in `runner/lane-weights.js`.
 - [ ] Every valid conversation judged blind and merged; audit at 90% agreement or above
 - [ ] Vendor colour in `PALETTE`; `verify-data.js` and `node --test` pass
 - [ ] `docs/VENDORS.md` section added
+- [ ] Vendor added to the nightly `INCLUDE` list in `server/capture.sh`
 - [ ] PR opened and the site redeployed
