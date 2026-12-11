@@ -60,7 +60,12 @@ post-turn transcript; over-inclusion is recoverable, a beheaded answer is not; 4
 The legacy `replyTail` (last 500 chars) remains for compatibility. Display and the judge
 both consume `replyText` through `reply-clean.js`, which strips widget chrome
 (suggested-reply chips, feedback UI, price/rating fragments, "powered by" footers) so
-neither the reader nor the judge credits UI noise as prose.
+neither the reader nor the judge credits UI noise as prose. It also strips captured
+stylesheet text: a shadow root has no `innerText`, so the shadow-DOM reader falls back to
+`textContent`, which includes the text of the widget's `<style>` elements
+(`@keyframes …{…}.shop-cart-spinner{…}` glued to the answer). `stripCapturedCss` removes
+only spans that parse as CSS rules (a selector or at-rule followed by a declaration block),
+for every vendor alike; prose with braces or colons is left as it is.
 
 **Delivery style (streaming vs atomic) is a pinned engine property.** The DOM
 growth-events proxy misclassifies both ways: a loader plus appended timestamps inflates a
