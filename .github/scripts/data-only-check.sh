@@ -27,18 +27,27 @@ bad=0
 while IFS= read -r f; do
   [[ $f =~ $DATA ]] && continue
   if [ "$f" = runner/vendors.js ]; then
-    # Body lines of the diff only: drop the file headers and hunk markers.
+    # The file header ("diff --git", "index", "---", "+++") comes before the first "@@". After
+    # it, every line is judged by its first character only: an added line whose content starts
+    # with "++" shows as "+++..." and must not be mistaken for a header.
+    in_body=0
     while IFS= read -r line; do
+      if [ "$in_body" = 0 ]; then
+        case $line in @@*) in_body=1 ;; esac
+        continue
+      fi
       case $line in
-        ---*|+++*|@@*) continue ;;
+        @@*) ;;                                # next hunk
+        '\ No newline at end of file') ;;
         -*) echo "::error file=$f::removed or edited line: ${line:1}"; bad=1 ;;
         +*)
           l=${line:1}
           [ -z "$l" ] || [[ $l =~ $COMMENT ]] || [[ $l =~ $ROW ]] \
             || { echo "::error file=$f::line is not an auto-sourced store row or comment: $l"; bad=1; }
           ;;
+        *) echo "::error file=$f::unexpected diff line: $line"; bad=1 ;;
       esac
-    done < <(git diff -U0 --no-renames "$mb" "$head" -- "$f")
+    done < <(git diff -U0 --no-renames --no-color --no-ext-diff "$mb" "$head" -- "$f")
     continue
   fi
   echo "::error file=$f::not a nightly data file"
