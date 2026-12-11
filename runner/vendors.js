@@ -1677,44 +1677,46 @@ export const STORES = [
   // Dixa (Dixa Messenger, AI agent "Mim") — added 2026-12-01 on request (Yohan Loyer, Josh Roth).
   // Each store verified in a cold browser: messenger.dixa.io loader, _dixa_ global and the
   // dixa-messenger widget iframes, no other chat vendor on the page. Sources and the 33 candidates
-  // that failed: notes/dixa-discovery-2026-12-01.md. All `candidate: true` until a pilot capture
-  // proves the driver (the conversation view has not been driven yet). `personas` are the bot names
+  // that failed: notes/dixa-discovery-2026-12-01.md. A row keeps `candidate: true` until the store has
+  // captured a valid conversation (first full capture: 2026-12-10, Fly worker). `personas` are the bot names
   // from each store's Messenger settings, so the assistant signing its name is not read as a human.
   { key: "dixa-oliverbonas",   vendor: "Dixa", store: "Oliver Bonas",      url: "https://www.oliverbonas.com/",      widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB" },
   { key: "dixa-royaldesign",   vendor: "Dixa", store: "Royal Design",      url: "https://royaldesign.co.uk/",        widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB" },
   { key: "dixa-clubl", wall: true, vendor: "Dixa", store: "Club L London",     url: "https://www.clubllondon.com/",      widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-01: human-staffed chat, no AI ("Doris has joined the conversation… Hi John, thanks for reaching out") in both pilot captures
   { key: "dixa-freddiesflowers", vendor: "Dixa", store: "Freddie's Flowers", url: "https://www.freddiesflowers.com/", widget: "dixa", locale: "en-GB", candidate: true, personas: ["Freddie's Buddy"] },
-  { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", candidate: true, personas: ["Mia"] },
-  { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", candidate: true, personas: ["Zinny"] },
+  { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", personas: ["Mia"] },
+  { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", personas: ["Zinny"] },
   { key: "dixa-tink",          vendor: "Dixa", store: "tink",              url: "https://www.tink.de/",              widget: "dixa", locale: "de-DE", candidate: true },
-  { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", candidate: true, personas: ["Anna"] },
-  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", candidate: true, personas: ["Anna"] },
+  { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", personas: ["Anna"] },
+  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", personas: ["Anna"] },
   // Dixa, second sourcing pass 2026-12-10: loader messenger.dixa.io/bootstrap.js found by curl in the raw
-  // HTML of each store. Not yet opened in a browser: candidate until a probe shows an AI answering.
-  { key: "dixa-cykelgear", vendor: "Dixa", store: "Cykelgear", url: "https://cykelgear.dk/", widget: "dixa", locale: "da-DK", candidate: true },
-  { key: "dixa-kendamil", vendor: "Dixa", store: "Kendamil", url: "https://kendamil.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  // HTML of each store, then each store opened on the Fly worker. Rows without `candidate` captured valid
+  // conversations with an AI; `wall: true` rows are human-staffed chats; the rest are still unproven.
+  // Details per store: notes/dixa-discovery-2026-12-01.md, "Second pass".
+  { key: "dixa-cykelgear", vendor: "Dixa", store: "Cykelgear", url: "https://cykelgear.dk/", widget: "dixa", locale: "da-DK" },
+  { key: "dixa-kendamil", wall: true, vendor: "Dixa", store: "Kendamil", url: "https://kendamil.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: "We are now closed", contact form outside hours, no AI
   { key: "dixa-fitflop", vendor: "Dixa", store: "FitFlop", url: "https://www.fitflop.com/uk/en/", widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-graeters", vendor: "Dixa", store: "Graeter's Ice Cream", url: "https://www.graeters.com/", widget: "dixa", locale: "en-US", candidate: true },
   { key: "dixa-neverfullydressed", vendor: "Dixa", store: "Never Fully Dressed", url: "https://www.neverfullydressed.com/en-us", widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-vinroyal", vendor: "Dixa", store: "Vinroyal", url: "https://vinroyal.fr/", widget: "dixa", locale: "fr-FR", candidate: true },
-  { key: "dixa-wineinblack", vendor: "Dixa", store: "Wine in Black", url: "https://www.wine-in-black.fr/", widget: "dixa", locale: "fr-FR", candidate: true },
-  { key: "dixa-ribas", vendor: "Dixa", store: "RIBAS Jewellery", url: "https://ribas.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-wineinblack", wall: true, vendor: "Dixa", store: "Wine in Black", url: "https://www.wine-in-black.fr/", widget: "dixa", locale: "fr-FR", candidate: true }, // walled 2026-12-10: human-staffed: replies by e-mail outside opening hours, no AI
+  { key: "dixa-ribas", wall: true, vendor: "Dixa", store: "RIBAS Jewellery", url: "https://ribas.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: offline message outside hours, no AI
   { key: "dixa-bgastore", vendor: "Dixa", store: "BGA Store", url: "https://www.bgastore.uk/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-turtledoves", vendor: "Dixa", store: "Turtle Doves", url: "https://www.turtle-doves.co.uk/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-turtledoves", vendor: "Dixa", store: "Turtle Doves", url: "https://www.turtle-doves.co.uk/", widget: "dixa", locale: "en-GB" },
   { key: "dixa-sinnerup", vendor: "Dixa", store: "Sinnerup", url: "https://sinnerup.dk/", widget: "dixa", locale: "da-DK", candidate: true },
   { key: "dixa-passenger", vendor: "Dixa", store: "Passenger", url: "https://www.passenger-clothing.com/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-frugi", vendor: "Dixa", store: "Frugi", url: "https://welovefrugi.com/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-aquaphant", vendor: "Dixa", store: "Aquaphant", url: "https://aquaphant.com/", widget: "dixa", locale: "en-US", candidate: true },
-  { key: "dixa-built", vendor: "Dixa", store: "BUILT", url: "https://built.com/", widget: "dixa", locale: "en-US", candidate: true },
+  { key: "dixa-frugi", vendor: "Dixa", store: "Frugi", url: "https://welovefrugi.com/", widget: "dixa", locale: "en-GB", personas: ["Pip"] },
+  { key: "dixa-aquaphant", wall: true, vendor: "Dixa", store: "Aquaphant", url: "https://aquaphant.com/", widget: "dixa", locale: "en-US", candidate: true }, // walled 2026-12-10: home screen says "a real person will reply": human-staffed, no AI
+  { key: "dixa-built", wall: true, vendor: "Dixa", store: "BUILT", url: "https://built.com/", widget: "dixa", locale: "en-US", candidate: true }, // walled 2026-12-10: human-staffed: "no available agents online" outside hours, no AI
   { key: "dixa-essentialfoods", vendor: "Dixa", store: "Essential Foods", url: "https://essentialfoods.dk/", widget: "dixa", locale: "da-DK", candidate: true },
-  { key: "dixa-hundpur", vendor: "Dixa", store: "Hundpur", url: "https://hundpur.com/", widget: "dixa", locale: "de-DE", candidate: true },
+  { key: "dixa-hundpur", wall: true, vendor: "Dixa", store: "Hundpur", url: "https://hundpur.com/", widget: "dixa", locale: "de-DE", candidate: true }, // walled 2026-12-10: human-staffed: "niemand zum chatten da" outside hours, no AI
   { key: "dixa-iolla", vendor: "Dixa", store: "IOLLA", url: "https://iolla.com/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-momkind", vendor: "Dixa", store: "momkind", url: "https://momkind.dk/", widget: "dixa", locale: "da-DK", candidate: true },
-  { key: "dixa-veltuff", vendor: "Dixa", store: "VELTUFF", url: "https://veltuff.com/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-celticandco", vendor: "Dixa", store: "Celtic & Co", url: "https://www.celticandco.com/", widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-ffs", vendor: "Dixa", store: "FFS Beauty", url: "https://www.ffs.co.uk/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-momkind", wall: true, vendor: "Dixa", store: "momkind", url: "https://momkind.dk/", widget: "dixa", locale: "da-DK", candidate: true }, // walled 2026-12-10: the widget only offers an email form, no chat
+  { key: "dixa-veltuff", wall: true, vendor: "Dixa", store: "VELTUFF", url: "https://veltuff.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: "currently closed", opening hours Monday to Friday, no AI
+  { key: "dixa-celticandco", vendor: "Dixa", store: "Celtic & Co", url: "https://www.celticandco.com/", widget: "dixa", locale: "en-GB" },
+  { key: "dixa-ffs", vendor: "Dixa", store: "FFS Beauty", url: "https://www.ffs.co.uk/", widget: "dixa", locale: "en-GB" },
   { key: "dixa-universalcolours", vendor: "Dixa", store: "Universal Colours", url: "https://www.universalcolours.com/", widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-mytrendyphone", vendor: "Dixa", store: "MyTrendyPhone", url: "https://www.mytrendyphone.co.uk/shop/frontpage.html", widget: "dixa", locale: "en-GB", candidate: true },
   { key: "dixa-woodupp", vendor: "Dixa", store: "WoodUpp", url: "https://woodupp.com/", widget: "dixa", locale: "en-GB", candidate: true },
