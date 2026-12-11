@@ -110,3 +110,43 @@ per store after run 2:
 | Royal Design, tink, Freddie's Flowers | 0/6 | Button menu locks the composer. Allowed one neutral routing click (Max, 2026-12-01), never timed; needs run 3 |
 | Pasta Evangelists | 0/2 | `_dixa_` not defined within 30 s on the capture laptop (instant in the sandbox): local consent/region issue to check |
 | Oliver Bonas | 0/2 | "Chat with us" does nothing in a cold session |
+
+## Second pass (2026-12-10 and 2026-12-11, Fly worker)
+
+A second sourcing pass found 39 more storefronts whose raw HTML serves `messenger.dixa.io/bootstrap.js`
+(urlscan.io search on `domain:messenger.dixa.io` was the most productive source). 28 were added to
+`vendors.js`, one per operator and none with a second chat vendor on the page, then each was opened
+on the Fly worker.
+
+Two bugs on our side were found and fixed during this pass:
+
+- **Load race.** The capture opened the widget as soon as navigation committed, before the consent
+  banner existed. The banner then covered the page and the home-screen click never landed
+  (Celtic & Co, FFS Beauty, Turtle Doves: 0 valid from 33 captures). Pasta Evangelists holds the
+  Dixa loader until consent is given. Fixed in `WIDGETS.dixa.open`.
+- **Queue line read as a hand-off.** "Waiting for an agent to join" is shown while the store's own
+  AI agent joins. It was read as a human take-over, so FFS Beauty lost 22 conversations at turn 1
+  across two captures. Fixed in `classify.js` (`statusTransfer`, per-widget `queueThenAnswer`) and
+  `reply-clean.js`. Those 22 conversations are in `conversation-quarantine.json`.
+
+Results per store (valid conversations / captured, all themes, both lanes):
+
+| Store | Valid | Finding |
+|---|---|---|
+| kartenmacherei | 11/11 | AI "Anna", ~19 s (Dixa queues ~15 s before the AI joins) |
+| Rosemood | 11/11 | AI "Anna", ~18 s, same queue |
+| Naked Wines | 10/11 | AI "Gavi", ~6.5 s; offers a human in several turns |
+| Zinzino | 10/11 | AI "Zinny", ~6 s; in support it asks for the shopper's country on every turn, which the script never gives |
+| Silver Cross | 8/11 | AI, ~6 s |
+| Pasta Evangelists | 10/11 | AI "Mia", ~7 s (after the load-race fix) |
+| Celtic & Co | 10/11 | AI, ~8 s (after the load-race fix) |
+| Frugi | 10/11 | AI "Pip", ~8 s |
+| Turtle Doves | 9/11 | AI, ~8.5 s |
+| Cykelgear | 10/11 | AI, ~9 s (Danish storefront) |
+| FFS Beauty | 4/11 | AI answers the first questions, then says the team will pick it up and stops replying; 7 conversations end with fewer than 3 timed answers |
+| Royal Design, tink, Freddie's Flowers, Graeter's | 0 | A menu keeps the composer disabled. Graeter's bot ("ReginaBot, support AI bot") shows its options as plain elements, not buttons, so the routing click does not find them |
+| Oliver Bonas | 0 | "Chat with us" opens no composer in a cold session |
+| Aquaphant, momkind, BUILT, Hundpur, VELTUFF, Wine in Black, Kendamil, RIBAS | walled | Human-staffed or e-mail only: "a real person will reply", "no available agents online", "We are now closed" |
+| FitFlop, Never Fully Dressed, Universal Colours, Vinroyal, UNGER, Essential Foods, MyTrendyPhone, Passenger, IOLLA, BGA Store | 0 | Not resolved: identity form or menu after the home screen, state after it not yet observed. Probed between 21:00 and 23:00 UTC, so a closed human-staffed chat is possible |
+| Bene Bono, Goodiebox, Sinnerup, WoodUpp | 0 | The widget does not initialise in a cold session without the store's own chat button |
+
