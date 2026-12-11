@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { deriveScores } from "../eval-score.js";
+import { serializeScores } from "../scores-io.js";
 import { convoSignals } from "../eval-signals.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -40,4 +41,4 @@ drops.sort((a, b) => (a.to - a.from) - (b.to - b.from));    // biggest drops fir
 console.log(`re-derived ${Object.keys(all).length} convs · ${changed} totals changed · ${gatedNow} checks signal-gated · ${noTurns} missing transcript · ${skipped} skipped${DRY ? "  [DRY RUN]" : ""}`);
 for (const d of drops.slice(0, 20)) console.log(`  ${d.from} → ${d.to}  ${d.id}  gated:[${d.gated.join(",")}]`);
 if (drops.length > 20) console.log(`  … +${drops.length - 20} more`);
-if (!DRY) { fs.writeFileSync(SCORES, JSON.stringify(all, null, 1)); console.log("wrote eval-scores.json"); }
+if (!DRY) { fs.writeFileSync(SCORES, serializeScores(all)); console.log("wrote eval-scores.json"); }
