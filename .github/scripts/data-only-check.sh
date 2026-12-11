@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# data-only-check.sh <base-sha> <head-sha>: fail unless the change is nightly data only.
+#
+# WHY (PLTIRS-13958, 11/12/2026). The nightly publish PR is opened by the GitHub App
+# gorgias-benchmark-publisher, which may merge its own pull requests past the approval rule of
+# default-branch-protection. That bypass is only acceptable for data: the capture machine runs
+# server/*.sh and runner/*.js from master every night, so code must still get a human review.
+# This check is required by the "protect main" ruleset, which has no bypass.
+#
+# Allowed: captured conversations, scores, the baked board and pages. runner/vendors.js is code,
+# but the nightly sourcing step appends verified stores to it; those additions are allowed only
+# in the exact shape server/source-merchants.mjs writes: added comments, blank lines and
+# single-line store rows with plain string values. Any removed or edited line fails.
+set -euo pipefail
+
+base=$1 head=$2
+mb=$(git merge-base "$base" "$head")
+
+DATA='^(runner/results/.+\.json|runner/eval-scores\.json|runner/driver-triage\.json|board\.json|conv-text\.json|(report|takeaways)(-archive)?\.html)$'
+# One store row, as source-merchants.mjs writes it. Values are double-quoted with no quote or
+# backslash inside, so nothing can end the string early.
+S='"[^"\\]*"'
+ROW="^  \\{ key: \"[a-z0-9-]+\", vendor: $S, store: \"[a-z0-9-]+\", url: \"https://[^\"\\\\[:space:]]+\", widget: \"[a-z0-9-]+\", candidate: true(, todo: $S)? \\}, // auto-sourced .*$"
+COMMENT='^  //.*$'
+
+bad=0
+while IFS= read -r f; do
+  [[ $f =~ $DATA ]] && continue
+  if [ "$f" = runner/vendors.js ]; then
+    # Body lines of the diff only: drop the file headers and hunk markers.
+    while IFS= read -r line; do
+      case $line in
+        ---*|+++*|@@*) continue ;;
+        -*) echo "::error file=$f::removed or edited line: ${line:1}"; bad=1 ;;
+        +*)
+          l=${line:1}
+          [ -z "$l" ] || [[ $l =~ $COMMENT ]] || [[ $l =~ $ROW ]] \
+            || { echo "::error file=$f::line is not an auto-sourced store row or comment: $l"; bad=1; }
+          ;;
+      esac
+    done < <(git diff -U0 --no-renames "$mb" "$head" -- "$f")
+    continue
+  fi
+  echo "::error file=$f::not a nightly data file"
+  bad=1
+done < <(git diff --name-only --no-renames "$mb" "$head")
+
+if [ "$bad" = 0 ]; then
+  echo "data only: OK"
+else
+  echo "This pull request changes more than nightly data, so it needs a human review."
+fi
+exit "$bad"
