@@ -1,0 +1,44 @@
+# Required by the "protect main" ruleset (PLTIRS-13958). The publisher App may merge its own
+# nightly PR without an approval, so its PRs must change nightly data only: see
+# .github/scripts/data-only-check.sh. Every other author passes, and gets the normal review.
+#
+# pull_request_target, not pull_request: the workflow and the script always come from master,
+# so a pull request cannot edit the check it is judged by. Nothing from the PR is executed; its
+# commits are only fetched and diffed.
+name: data-only
+on:
+  # Safe here: read-only token, no credentials kept, and no PR code is checked out or run.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types:
+      - opened
+      - synchronize
+      - reopened
+permissions:
+  contents: read
+jobs:
+  data-only:
+    runs-on: pr-2cpu4gb-runner-set
+    timeout-minutes: 10
+    steps:
+      - name: Not the publisher App, nothing to check
+        if: github.event.pull_request.user.login != 'gorgias-benchmark-publisher[bot]'
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: echo "Author is $AUTHOR; the normal review applies."
+
+      - name: Check out master with full history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        if: github.event.pull_request.user.login == 'gorgias-benchmark-publisher[bot]'
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Nightly data only
+        if: github.event.pull_request.user.login == 'gorgias-benchmark-publisher[bot]'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --filter=blob:none origin "$HEAD_SHA"
+          bash .github/scripts/data-only-check.sh "$BASE_SHA" "$HEAD_SHA"
