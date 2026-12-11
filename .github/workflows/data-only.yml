@@ -9,7 +9,10 @@ name: data-only
 on:
   # Safe here: read-only token, no credentials kept, and no PR code is checked out or run.
   pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, synchronize, reopened]
+    types:
+      - opened
+      - synchronize
+      - reopened
 permissions:
   contents: read
 jobs:
