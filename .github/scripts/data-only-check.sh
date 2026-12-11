@@ -12,6 +12,7 @@
 # in the exact shape server/source-merchants.mjs writes: added comments, blank lines and
 # single-line store rows with plain string values. Any removed or edited line fails.
 set -euo pipefail
+export LC_ALL=C                              # match bytes, the same on every runner
 
 base=$1 head=$2
 mb=$(git merge-base "$base" "$head")
@@ -22,6 +23,9 @@ DATA='^(runner/results/.+\.json|runner/eval-scores\.json|runner/driver-triage\.j
 S='"[^"\\]*"'
 ROW="^  \\{ key: \"[a-z0-9-]+\", vendor: $S, store: \"[a-z0-9-]+\", url: \"https://[^\"\\\\[:space:]]+\", widget: \"[a-z0-9-]+\", candidate: true(, todo: $S)? \\}, // auto-sourced .*$"
 COMMENT='^  //.*$'
+# JavaScript also ends a line at CR, U+2028 and U+2029, but "read" splits only on LF. Any of
+# them inside an added line could end a comment early and start code, so they always fail.
+JS_EOL=$'\r|\xe2\x80\xa8|\xe2\x80\xa9'
 
 bad=0
 while IFS= read -r f; do
@@ -42,8 +46,11 @@ while IFS= read -r f; do
         -*) echo "::error file=$f::removed or edited line: ${line:1}"; bad=1 ;;
         +*)
           l=${line:1}
-          [ -z "$l" ] || [[ $l =~ $COMMENT ]] || [[ $l =~ $ROW ]] \
-            || { echo "::error file=$f::line is not an auto-sourced store row or comment: $l"; bad=1; }
+          if [[ $l =~ $JS_EOL ]]; then
+            echo "::error file=$f::added line contains a hidden line break (CR, U+2028 or U+2029)"; bad=1
+          elif ! { [ -z "$l" ] || [[ $l =~ $COMMENT ]] || [[ $l =~ $ROW ]]; }; then
+            echo "::error file=$f::line is not an auto-sourced store row or comment: $l"; bad=1
+          fi
           ;;
         *) echo "::error file=$f::unexpected diff line: $line"; bad=1 ;;
       esac

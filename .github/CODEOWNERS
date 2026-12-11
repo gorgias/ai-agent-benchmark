@@ -11,7 +11,7 @@
 # Nightly data: no owner, so the publisher App's data-only PRs need no code owner. The required
 # data-only check (.github/workflows/data-only.yml) makes sure those PRs touch nothing else.
 # runner/vendors.js is code and stays owned, even though nightly sourcing appends stores to it.
-/runner/results/
+/runner/results/**/*.json
 /runner/eval-scores.json
 /runner/driver-triage.json
 /board.json
