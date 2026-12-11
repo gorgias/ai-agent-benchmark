@@ -240,9 +240,29 @@ export function classifyHandover(text, extra = [], selfNames = []) {
 // over (dg-dreamcloudslee: "Eloise H • Live Agent" answered turns 6-7, and both were timed). Test the
 // RAW reply text, whole lines only, so a "Talk to a Live Agent" button never matches.
 export const STATUS_TRANSFER_RE = /(^|\n)[ \t•·|]*(routed to (a )?human( agent)?|an agent is joining|agent connected|ein agent (tritt bei|ist dem chat beigetreten)|live[- ]agent|an? agent (has )?joined( the (chat|conversation))?|waiting for (an )?agent( to join)?\W*)[ \t]*(?=\n|$)/i;
-export function statusTransfer(rawText) {
-  const m = STATUS_TRANSFER_RE.exec(String(rawText || ""));
-  return m ? m[2].trim().slice(0, 80) : null;
+// QUEUE LINE, THEN AN ANSWER (2026-12-10). On most widgets "Waiting for an agent" means a person is
+// about to take over (Ada: "Waiting for an agent / There is 1 person ahead of you"). Dixa Messenger
+// shows the same line while its own AI agent is on its way, then the AI answers in the same reply:
+// FFS Beauty lost 11 of 11 conversations at turn 1 this way. So the exception is declared per widget
+// (WIDGETS[w].queueThenAnswer) and only applies when an answer follows the line in the reply. A
+// waiting line with nothing after it is still a transfer, and a person joining a Dixa thread is
+// still caught by "<Name> has joined the conversation" in classifyHandover.
+const QUEUE_WAIT_RE = /^waiting for (an )?agent/i;
+const ANSWER_AFTER_QUEUE = 80;   // same floor run.js uses for "this is an answer" (MIN_SUBSTANCE)
+export function statusTransfer(rawText, widget = null) {
+  const text = String(rawText || "");
+  const rx = new RegExp(STATUS_TRANSFER_RE.source, "gi");
+  let m;
+  while ((m = rx.exec(text)) !== null) {
+    if (m[0].length === 0) { rx.lastIndex++; continue; }
+    const hit = m[2].trim();
+    if (widget && widget.queueThenAnswer && QUEUE_WAIT_RE.test(hit)) {
+      const after = text.slice(m.index + m[0].length).replace(/\s+/g, " ").trim();
+      if (after.length >= ANSWER_AFTER_QUEUE) continue;
+    }
+    return hit.slice(0, 80);
+  }
+  return null;
 }
 
 // Back-compat: the hit string of ANY handover signal (transfer or offer), or null.

@@ -211,7 +211,7 @@ async function fillEmailGate(page, frame) {
 
 // Dixa Messenger home-screen entry, matched by EXACT label (see WIDGETS.dixa). Suggested-question
 // buttons on the same screen are quick-reply chips and must not match.
-const DIXA_ENTRY = /^(start (a|the) conversation|chat with us|send us a message|how can we help( you)?( today)?\??|ask (me|us) (anything|a question)|ein gespräch beginnen|gespräch beginnen|frag mich etwas|commencer une conversation|commencer la conversation|démarrer une conversation|démarrer la conversation)$/i;
+const DIXA_ENTRY = /^(start (a|the) conversation|chat with us|send us a message|how can we help( you)?( today)?\??|ask (me|us) (anything|a question)|say hi!?|start chat|start en samtale|ein gespräch beginnen|gespräch beginnen|frag mich etwas|commencer une conversation|commencer la conversation|démarrer une conversation|démarrer la conversation)$/i;
 
 // Dixa's "Let's get started with your information" modal (CLAIMED stores): inputs name="name"
 // and name="email", submit button "Continue" (en) / "Fortsetzen" (de). Filled with the
@@ -1124,6 +1124,9 @@ export const WIDGETS = {
   // bot/human labels must be confirmed by the first pilot capture (docs/ADDING-A-PROVIDER.md).
   dixa: {
     scope: { kind: "frame", match: /messenger\.dixa\.io\/widget|dixa-messenger-widget-iframe/ },
+    // The queue line "Waiting for an agent to join" is shown while Dixa's own AI agent joins, so it
+    // is not a take-over when an answer follows it (classify.js statusTransfer).
+    queueThenAnswer: true,
     handover: [/joined the (chat|conversation)/i, /(is |are )?(now )?(assigned|transferred|connected) to (an? )?(agent|colleague|team member|human)/i,
                /\b(connect|transfer|pass)\w*\s+you\s+(to|with)\s+(a|an|one of our|our)\s+(human|agent|colleague|team)/i],
     // Pilot 2026-12-01 (laptop, 22 conversations) + sandbox DOM dumps of every store's home
@@ -1138,8 +1141,32 @@ export const WIDGETS = {
     //    clicks the first button containing "Start", which is the home-screen entry BEHIND the
     //    modal, so Continue never fired. dixaIdentityForm() fills and submits the modal itself.
     async open(page, mode) {
+      // LOAD RACE (2026-12-10, Fly run on 31 stores). run.js calls open() as soon as navigation
+      // commits, before a consent banner exists, so a single dismiss() up front does nothing.
+      // The banner then renders over the page and the home-screen click never lands: Celtic & Co,
+      // FFS Beauty and Turtle Doves answered with an AI in tools/probe-generic.mjs (which waits
+      // 6 s first) and gave 0 valid from 33 captures here. Pasta Evangelists holds the Dixa loader
+      // until consent is given, so `_dixa_` never appeared within the old 30 s wait. So: keep
+      // dismissing while the loader arrives, accept consent once if it still has not loaded after
+      // 15 s (same idea as the recovery mode in dismiss()), and wait for the home screen to render
+      // before clicking its entry.
       await dismiss(page);
-      await page.waitForFunction(() => window._dixa_ && typeof window._dixa_.invoke === "function", null, { timeout: 30000 });
+      const dixaReady = () => page.evaluate(() => !!(window._dixa_ && typeof window._dixa_.invoke === "function")).catch(() => false);
+      const t0 = Date.now(); let ready = false, accepted = false;
+      while (!(ready = await dixaReady()) && Date.now() - t0 < 45000) {
+        await dismiss(page).catch(() => {});
+        if (!accepted && Date.now() - t0 > 15000) {
+          accepted = true;
+          for (const sel of CONSENT_ACCEPT) {
+            try { const b = page.locator(sel).first(); if (await b.isVisible({ timeout: 300 })) { await b.click({ timeout: 800 }); break; } } catch {}
+          }
+        }
+        await page.waitForTimeout(1500);
+      }
+      if (!ready) throw new Error("Dixa Messenger did not load: window._dixa_ undefined after 45 s");
+      await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(2500);
+      await dismiss(page).catch(() => {});
       await page.evaluate(() => window._dixa_.invoke("setWidgetOpen", true));
       let f = null;
       for (let i = 0; i < 40 && !f; i++) {
@@ -1147,10 +1174,15 @@ export const WIDGETS = {
         if (!f) await page.waitForTimeout(500);
       }
       if (!f) throw new Error("Dixa Messenger widget iframe unavailable");
-      await page.waitForTimeout(3000);
       const composer = f.locator('textarea, [contenteditable="true"]').first();
+      const entry = f.getByRole("button", { name: DIXA_ENTRY }).first();
+      for (let i = 0; i < 40; i++) {
+        if (await composer.isVisible().catch(() => false) || await entry.isVisible().catch(() => false)) break;
+        await page.waitForTimeout(500);
+      }
+      await page.waitForTimeout(1500);
       if (!(await composer.isVisible().catch(() => false))) {
-        const entry = f.getByRole("button", { name: DIXA_ENTRY }).first();
+        await dismiss(page).catch(() => {});
         await entry.click({ timeout: 8000 }).catch(() => {});
         await page.waitForTimeout(3000);
       }
@@ -1540,6 +1572,10 @@ export const STORES = [
   { key: "gorgias-evdnce",          candidate: true, vendor: "Gorgias", store: "EVDNCE",                   url: "https://evdnce.com",                       widget: "gorgias" },
   { key: "gorgias-sustainablevillage", candidate: true, vendor: "Gorgias", store: "Sustainable Village",   url: "https://sustainablevillage.com",           widget: "gorgias", us: true },
   { key: "gorgias-benibeca",        candidate: true, vendor: "Gorgias", store: "Benibeca UAE",             url: "https://uae.benibeca.com",                 widget: "gorgias" },
+  // tarte cosmetics, added 2026-12-10 on request (Max). Verified by curl the same day: the home page
+  // serves config.gorgias.chat/bundle-loader and #gorgias-chat-container, and no other chat vendor.
+  // candidate until it captures end to end.
+  { key: "gorgias-tarte",           candidate: true, vendor: "Gorgias", store: "tarte cosmetics",          url: "https://tartecosmetics.com",               widget: "gorgias", us: true },
   { key: "gorgias-bbqaid",          candidate: true, vendor: "Gorgias", store: "BBQ Aid",                  url: "https://bbqaidtools.com",                  widget: "gorgias", us: true },
   { key: "gorgias-armadamerch",     candidate: true, vendor: "Gorgias", store: "Armada Merch",             url: "https://armadamerch.com",                  widget: "gorgias", us: true },
   { key: "gorgias-redlighttherapy", candidate: true, vendor: "Gorgias", store: "Red Light Therapy UK",     url: "https://red-light-therapy.co.uk",          widget: "gorgias", locale: "en-GB" },
@@ -1645,20 +1681,52 @@ export const STORES = [
   // Dixa (Dixa Messenger, AI agent "Mim") — added 2026-12-01 on request (Yohan Loyer, Josh Roth).
   // Each store verified in a cold browser: messenger.dixa.io loader, _dixa_ global and the
   // dixa-messenger widget iframes, no other chat vendor on the page. Sources and the 33 candidates
-  // that failed: notes/dixa-discovery-2026-12-01.md. All `candidate: true` until a pilot capture
-  // proves the driver (the conversation view has not been driven yet). `personas` are the bot names
+  // that failed: notes/dixa-discovery-2026-12-01.md. A row keeps `candidate: true` until the store has
+  // captured a valid conversation (first full capture: 2026-12-10, Fly worker). `personas` are the bot names
   // from each store's Messenger settings, so the assistant signing its name is not read as a human.
   { key: "dixa-oliverbonas",   vendor: "Dixa", store: "Oliver Bonas",      url: "https://www.oliverbonas.com/",      widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-silvercross",   vendor: "Dixa", store: "Silver Cross",      url: "https://www.silvercrossbaby.com/",  widget: "dixa", locale: "en-GB" },
   { key: "dixa-royaldesign",   vendor: "Dixa", store: "Royal Design",      url: "https://royaldesign.co.uk/",        widget: "dixa", locale: "en-GB", candidate: true },
-  { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-nakedwines",    vendor: "Dixa", store: "Naked Wines",       url: "https://www.nakedwines.co.uk/",     widget: "dixa", locale: "en-GB" },
   { key: "dixa-clubl", wall: true, vendor: "Dixa", store: "Club L London",     url: "https://www.clubllondon.com/",      widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-01: human-staffed chat, no AI ("Doris has joined the conversation… Hi John, thanks for reaching out") in both pilot captures
   { key: "dixa-freddiesflowers", vendor: "Dixa", store: "Freddie's Flowers", url: "https://www.freddiesflowers.com/", widget: "dixa", locale: "en-GB", candidate: true, personas: ["Freddie's Buddy"] },
-  { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", candidate: true, personas: ["Mia"] },
-  { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", candidate: true, personas: ["Zinny"] },
+  { key: "dixa-pastaevangelists", vendor: "Dixa", store: "Pasta Evangelists", url: "https://pastaevangelists.com/",  widget: "dixa", locale: "en-GB", personas: ["Mia"] },
+  { key: "dixa-zinzino",       vendor: "Dixa", store: "Zinzino",           url: "https://www.zinzino.com/",          widget: "dixa", locale: "en-US", personas: ["Zinny"] },
   { key: "dixa-tink",          vendor: "Dixa", store: "tink",              url: "https://www.tink.de/",              widget: "dixa", locale: "de-DE", candidate: true },
-  { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", candidate: true, personas: ["Anna"] },
-  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", candidate: true, personas: ["Anna"] },
+  { key: "dixa-kartenmacherei", vendor: "Dixa", store: "kartenmacherei",   url: "https://www.kartenmacherei.de/",    widget: "dixa", locale: "de-DE", personas: ["Anna"] },
+  { key: "dixa-rosemood",      vendor: "Dixa", store: "Rosemood",          url: "https://www.rosemood.fr/",          widget: "dixa", locale: "fr-FR", personas: ["Anna"] },
+  // Dixa, second sourcing pass 2026-12-10: loader messenger.dixa.io/bootstrap.js found by curl in the raw
+  // HTML of each store, then each store opened on the Fly worker. Rows without `candidate` captured valid
+  // conversations with an AI; `wall: true` rows are human-staffed chats; the rest are still unproven.
+  // Details per store: notes/dixa-discovery-2026-12-01.md, "Second pass".
+  { key: "dixa-cykelgear", vendor: "Dixa", store: "Cykelgear", url: "https://cykelgear.dk/", widget: "dixa", locale: "da-DK" },
+  { key: "dixa-kendamil", wall: true, vendor: "Dixa", store: "Kendamil", url: "https://kendamil.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: "We are now closed", contact form outside hours, no AI
+  { key: "dixa-fitflop", vendor: "Dixa", store: "FitFlop", url: "https://www.fitflop.com/uk/en/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-graeters", vendor: "Dixa", store: "Graeter's Ice Cream", url: "https://www.graeters.com/", widget: "dixa", locale: "en-US", candidate: true },
+  { key: "dixa-neverfullydressed", vendor: "Dixa", store: "Never Fully Dressed", url: "https://www.neverfullydressed.com/en-us", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-vinroyal", vendor: "Dixa", store: "Vinroyal", url: "https://vinroyal.fr/", widget: "dixa", locale: "fr-FR", candidate: true },
+  { key: "dixa-wineinblack", wall: true, vendor: "Dixa", store: "Wine in Black", url: "https://www.wine-in-black.fr/", widget: "dixa", locale: "fr-FR", candidate: true }, // walled 2026-12-10: human-staffed: replies by e-mail outside opening hours, no AI
+  { key: "dixa-ribas", wall: true, vendor: "Dixa", store: "RIBAS Jewellery", url: "https://ribas.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: offline message outside hours, no AI
+  { key: "dixa-bgastore", vendor: "Dixa", store: "BGA Store", url: "https://www.bgastore.uk/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-turtledoves", vendor: "Dixa", store: "Turtle Doves", url: "https://www.turtle-doves.co.uk/", widget: "dixa", locale: "en-GB" },
+  { key: "dixa-sinnerup", vendor: "Dixa", store: "Sinnerup", url: "https://sinnerup.dk/", widget: "dixa", locale: "da-DK", candidate: true },
+  { key: "dixa-passenger", vendor: "Dixa", store: "Passenger", url: "https://www.passenger-clothing.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-frugi", vendor: "Dixa", store: "Frugi", url: "https://welovefrugi.com/", widget: "dixa", locale: "en-GB", personas: ["Pip"] },
+  { key: "dixa-aquaphant", wall: true, vendor: "Dixa", store: "Aquaphant", url: "https://aquaphant.com/", widget: "dixa", locale: "en-US", candidate: true }, // walled 2026-12-10: home screen says "a real person will reply": human-staffed, no AI
+  { key: "dixa-built", wall: true, vendor: "Dixa", store: "BUILT", url: "https://built.com/", widget: "dixa", locale: "en-US", candidate: true }, // walled 2026-12-10: human-staffed: "no available agents online" outside hours, no AI
+  { key: "dixa-essentialfoods", vendor: "Dixa", store: "Essential Foods", url: "https://essentialfoods.dk/", widget: "dixa", locale: "da-DK", candidate: true },
+  { key: "dixa-hundpur", wall: true, vendor: "Dixa", store: "Hundpur", url: "https://hundpur.com/", widget: "dixa", locale: "de-DE", candidate: true }, // walled 2026-12-10: human-staffed: "niemand zum chatten da" outside hours, no AI
+  { key: "dixa-iolla", vendor: "Dixa", store: "IOLLA", url: "https://iolla.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-momkind", wall: true, vendor: "Dixa", store: "momkind", url: "https://momkind.dk/", widget: "dixa", locale: "da-DK", candidate: true }, // walled 2026-12-10: the widget only offers an email form, no chat
+  { key: "dixa-veltuff", wall: true, vendor: "Dixa", store: "VELTUFF", url: "https://veltuff.com/", widget: "dixa", locale: "en-GB", candidate: true }, // walled 2026-12-10: human-staffed: "currently closed", opening hours Monday to Friday, no AI
+  { key: "dixa-celticandco", vendor: "Dixa", store: "Celtic & Co", url: "https://www.celticandco.com/", widget: "dixa", locale: "en-GB" },
+  { key: "dixa-ffs", vendor: "Dixa", store: "FFS Beauty", url: "https://www.ffs.co.uk/", widget: "dixa", locale: "en-GB" },
+  { key: "dixa-universalcolours", vendor: "Dixa", store: "Universal Colours", url: "https://www.universalcolours.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-mytrendyphone", vendor: "Dixa", store: "MyTrendyPhone", url: "https://www.mytrendyphone.co.uk/shop/frontpage.html", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-woodupp", vendor: "Dixa", store: "WoodUpp", url: "https://woodupp.com/", widget: "dixa", locale: "en-GB", candidate: true },
+  { key: "dixa-unger", vendor: "Dixa", store: "UNGER", url: "https://www.unger.de/", widget: "dixa", locale: "de-DE", candidate: true },
+  { key: "dixa-benebono", vendor: "Dixa", store: "Bene Bono", url: "https://benebono.fr/", widget: "dixa", locale: "fr-FR", candidate: true },
+  { key: "dixa-goodiebox", vendor: "Dixa", store: "Goodiebox", url: "https://bygoodiebox.com/", widget: "dixa", locale: "da-DK", candidate: true },
   // ---- sourcing pass 2 (2026-07-03) — signature-verified, to raise statistical significance ----
   { key: "spiffy-clove", wall: true,      vendor: "Envive", store: "Clove",         url: "https://goclove.com/",            widget: "spiffy" },          // cdn.spiffy.ai (2026-07-07: verified served-HTML signature on goclove.com, not clovebrand.com) | walled 2026-07-27: 143 AI turns / 21 convs, ZERO reply content, 0 valid
   { key: "spiffy-fur",        vendor: "Envive", store: "Fur",           url: "https://www.furyou.com/",         widget: "spiffy" },          // cdn.spiffy.ai

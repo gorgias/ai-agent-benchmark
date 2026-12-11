@@ -121,6 +121,14 @@ test("statusTransfer: widget status lines of a human take-over (raw text, whole 
   assert.ok(statusTransfer("How do I track my refund?\n09:14\n\nEin Agent ist dem Chat beigetreten\n\nL\nLeonie"));
   assert.ok(statusTransfer("12:14 PM\nIs there a subscription or refill option?\nWaiting for agent to join"));
   assert.equal(statusTransfer("Talk to a Live Agent"), null);
+  // A queue line followed by an answer in the same reply is not a take-over (Dixa, FFS Beauty 2026-12-10).
+  const dixaLike = { queueThenAnswer: true };
+  const ffs = "Do you sell car tires?\nWaiting for an agent to join\nWe don't sell car tyres or professional kitchen knives at FFS Beauty. We focus on razors, skincare and body care.\nJust now";
+  assert.equal(statusTransfer(ffs, dixaLike), null);
+  assert.ok(statusTransfer(ffs), "without the widget flag the queue line is still a transfer");
+  assert.ok(statusTransfer("Where is my order?\nWaiting for an agent to join", dixaLike), "a queue line with no answer after it stays a transfer");
+  assert.ok(statusTransfer("Waiting for an agent to join\nE\nEloise H\n•\nLive Agent\n\nUnfortunately not, under the trial period it is a full return", dixaLike), "a person's label after the queue line is still caught");
+  assert.ok(statusTransfer("Message from you: Do you have a loyalty program?\nPrivacy\nWaiting for an agent\nThere is 1 person ahead of you.\nCancel\nMessage from you: Do you have a loyalty or rewards program?"), "Ada's human queue is unchanged");
   assert.equal(statusTransfer("Escalate to Live Agent\nOur live agents are available 9-5."), null);
   assert.equal(statusTransfer("Our 30-day guarantee covers any blend. Powered by Siena"), null);
 });
