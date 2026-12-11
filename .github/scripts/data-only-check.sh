@@ -26,6 +26,7 @@ COMMENT='^  //.*$'
 # JavaScript also ends a line at CR, U+2028 and U+2029, but "read" splits only on LF. Any of
 # them inside an added line could end a comment early and start code, so they always fail.
 JS_EOL=$'\r|\xe2\x80\xa8|\xe2\x80\xa9'
+CTRL='[[:cntrl:]]'                           # tabs, escapes and other control bytes: none expected
 
 bad=0
 while IFS= read -r f; do
@@ -34,6 +35,14 @@ while IFS= read -r f; do
     # The file header ("diff --git", "index", "---", "+++") comes before the first "@@". After
     # it, every line is judged by its first character only: an added line whose content starts
     # with "++" shows as "+++..." and must not be mistaken for a header.
+    # A NUL byte makes git call the file binary and print no hunk, and "read" drops NUL bytes
+    # anyway, so a file with any NUL fails before its lines are read.
+    if ! git cat-file -e "$head:$f" 2>/dev/null; then
+      echo "::error file=$f::deleted"; bad=1; continue
+    fi
+    if git cat-file blob "$head:$f" | tr -d '\000' | cmp -s - <(git cat-file blob "$head:$f"); then :; else
+      echo "::error file=$f::contains a NUL byte"; bad=1; continue
+    fi
     in_body=0
     while IFS= read -r line; do
       if [ "$in_body" = 0 ]; then
@@ -48,13 +57,17 @@ while IFS= read -r f; do
           l=${line:1}
           if [[ $l =~ $JS_EOL ]]; then
             echo "::error file=$f::added line contains a hidden line break (CR, U+2028 or U+2029)"; bad=1
+          elif [[ $l =~ $CTRL ]]; then
+            echo "::error file=$f::added line contains a control character"; bad=1
           elif ! { [ -z "$l" ] || [[ $l =~ $COMMENT ]] || [[ $l =~ $ROW ]]; }; then
             echo "::error file=$f::line is not an auto-sourced store row or comment: $l"; bad=1
           fi
           ;;
         *) echo "::error file=$f::unexpected diff line: $line"; bad=1 ;;
       esac
-    done < <(git diff -U0 --no-renames --no-color --no-ext-diff "$mb" "$head" -- "$f")
+    done < <(git diff -U0 --text --no-renames --no-color --no-ext-diff "$mb" "$head" -- "$f")
+    # No hunk at all: a deleted file, a binary or mode-only change. None of those is a row addition.
+    [ "$in_body" = 1 ] || { echo "::error file=$f::no line-by-line diff to check (deleted, binary or mode-only change)"; bad=1; }
     continue
   fi
   echo "::error file=$f::not a nightly data file"
