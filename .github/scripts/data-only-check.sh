@@ -7,7 +7,8 @@
 # server/*.sh and runner/*.js from master every night, so code must still get a human review.
 # This check is required by the "protect main" ruleset, which has no bypass.
 #
-# Allowed: captured conversations, scores, the baked board and pages. runner/vendors.js is code,
+# Allowed: captured conversations, scores, the baked board and pages, and the store count gen.js
+# writes into brand/howto.html. runner/vendors.js is code,
 # but the nightly sourcing step appends verified stores to it; those additions are allowed only
 # in the exact shape server/source-merchants.mjs writes: added comments, blank lines and
 # single-line store rows with plain string values. Any removed or edited line fails.
@@ -28,9 +29,26 @@ COMMENT='^  //.*$'
 JS_EOL=$'\r|\xe2\x80\xa8|\xe2\x80\xa9'
 CTRL='[[:cntrl:]]'                           # tabs, escapes and other control bytes: none expected
 
+# brand/howto.html is a hand-written page, but gen.js writes the store count into it between
+# <!--STAT_STORES--> markers. Blank every marker value that is a plain number (or the em dash
+# placeholder) on both sides; what is left must be byte-for-byte unchanged.
+DASH=$'\xe2\x80\x94'
+howto_norm() {                               # howto_norm <commit>
+  git cat-file blob "$1:brand/howto.html" \
+    | sed -E "s#<!--([A-Z_]+)-->([0-9,]*|$DASH)<!--/([A-Z_]+)-->#<!--\\1--><!--/\\3-->#g"
+}
+
 bad=0
 while IFS= read -r f; do
   [[ $f =~ $DATA ]] && continue
+  if [ "$f" = brand/howto.html ]; then
+    if ! git cat-file -e "$mb:$f" 2>/dev/null || ! git cat-file -e "$head:$f" 2>/dev/null; then
+      echo "::error file=$f::added or deleted"; bad=1
+    elif ! cmp -s <(howto_norm "$mb") <(howto_norm "$head"); then
+      echo "::error file=$f::changes more than the baked numbers between <!--KEY--> markers"; bad=1
+    fi
+    continue
+  fi
   if [ "$f" = runner/vendors.js ]; then
     # The file header ("diff --git", "index", "---", "+++") comes before the first "@@". After
     # it, every line is judged by its first character only: an added line whose content starts
