@@ -104,6 +104,12 @@ const SERIAL = args.includes("--serial");        // per-store serialize (cleaner
 const CONC = Math.max(1, Number((pick("--concurrency") || [])[0]) || Number(process.env.CONCURRENCY) || 4);
 const THEME_LIMIT = Number((pick("--themes") || [])[0]) || 0;   // 0 = all themes
 const MAX_CONVERSATIONS = Number((pick("--max-conversations") || [])[0]) || Number(process.env.MAX_CONVERSATIONS) || 0;   // 0 = unbounded
+// CAPTURE_DEVICE_SCALE_FACTOR (optional). On a Retina Mac, Chrome 159 sizes a cross-origin widget
+// iframe with the display's real 2x scale while the page is emulated at 1x: the iframe lays out
+// at twice its visible size, its buttons fall outside the visible panel and clicks miss (Dixa,
+// 2026-12-14: 11 of 11 captures failed at open). Set it to the display's scale (2 on Retina) so
+// both agree. Unset = Playwright's default, which is right on a 1x display or under xvfb.
+const DEVICE_SCALE_FACTOR = Number(process.env.CAPTURE_DEVICE_SCALE_FACTOR) || 0;
 const MODES = (modeFilter || ["shopping", "support"]);
 const STAMP = (process.env.RUN_DATE || new Date().toISOString().slice(0, 10));
 const CAPTURE_BATCH = String(process.env.BENCHMARK_CAPTURE_BATCH || process.env.CAPTURE_BATCH || "")
@@ -296,6 +302,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
       batch: CAPTURE_BATCH || null,
       runner: "run.js",
       browser: HEADED ? "headed" : "headless",
+      ...(DEVICE_SCALE_FACTOR ? { device_scale_factor: DEVICE_SCALE_FACTOR } : {}),
       schema: 1,
     },
     turns: [],
@@ -304,7 +311,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   // IndexedDB/cache for ANY origin (the widget's cross-origin storage included),
   // so there is never a pre-existing conversation. storageState is left undefined
   // (no profile) and we clear cookies as belt-and-suspenders.
-  const ctxOpts = { viewport: { width: 1366, height: 900 }, locale: store.locale || "en-US", timezoneId: "America/New_York", userAgent: REAL_UA, extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9" }, storageState: store.stateFile ? new URL(store.stateFile, import.meta.url).pathname : undefined };
+  const ctxOpts = { viewport: { width: 1366, height: 900 }, locale: store.locale || "en-US", timezoneId: "America/New_York", userAgent: REAL_UA, extraHTTPHeaders: { "Accept-Language": "en-US,en;q=0.9" }, ...(DEVICE_SCALE_FACTOR ? { deviceScaleFactor: DEVICE_SCALE_FACTOR } : {}), storageState: store.stateFile ? new URL(store.stateFile, import.meta.url).pathname : undefined };
   // --video: only the first theme per (store,mode) gets recorded — one demo clip each.
   const isFirstTheme = theme.key === (mode === "support" ? SUPPORT_THEMES : SHOPPING_THEMES)[0].key;
   if (VIDEO && isFirstTheme) ctxOpts.recordVideo = { dir: `results/${STAMP}/video`, size: { width: 1366, height: 900 } };
