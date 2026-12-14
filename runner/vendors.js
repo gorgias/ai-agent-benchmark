@@ -864,6 +864,15 @@ export const WIDGETS = {
       // for the frame to actually exist first (confirmed needed on away 2026-07-15).
       let f = null;
       for (let i = 0; i < 20 && !f; i++) { f = await findFrame(page, /decagon/i); if (!f) await page.waitForTimeout(500); }
+      // The frame element exists as soon as the loader injects it, but its document is still empty for
+      // a few seconds. Checking for the in-frame launcher right away found nothing, so open() fell
+      // through to genericOpenChat, which only looks at the top-level page. Measured on
+      // help.misfitsmarket.com, 2026-12-14, replaying this exact sequence twice: the frame stayed
+      // collapsed at 100x100 with its launcher never clicked, no message was sent, and the transcript
+      // stayed at 0 characters (all 103 turns of the 2026-12-11 capture were empty). With the wait
+      // below the panel opens (500x700) in about 4 s and the agent answers, twice out of two.
+      // Untimed: this happens before the first message.
+      if (f) await f.locator('[aria-label="Open Chat Agent"], [aria-label*="chat" i][aria-label*="open" i], textarea, [contenteditable="true"]').first().waitFor({ state: "attached", timeout: 15000 }).catch(() => {});
       const inFrameLauncher = f ? f.locator('[aria-label="Open Chat Agent"], [aria-label*="chat" i][aria-label*="open" i]').first() : null;
       const hasInFrameLauncher = inFrameLauncher && (await inFrameLauncher.count().catch(() => 0));
       if (hasInFrameLauncher) {
