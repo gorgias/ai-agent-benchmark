@@ -16,6 +16,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { convoSignals } from "./eval-signals.js";
 import { normalizeUserMessage } from "./message-style.js";
+import { serializeScores } from "./scores-io.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCORES = path.join(HERE, "eval-scores.json");
@@ -93,6 +94,6 @@ if (cmd === "pack") {
   const summary = { audited_at: new Date().toISOString(), verdicts: totalVerdicts, agreement_pct: agreement,
     trusted: agreement != null && agreement >= 90, false_positives: fp, false_negatives: fn, rescored: flips, perCheck, trapHits };
   fs.writeFileSync(AUDIT, JSON.stringify(summary, null, 1));
-  fs.writeFileSync(SCORES, JSON.stringify(scores, null, 1));
+  fs.writeFileSync(SCORES, serializeScores(scores));   // one conversation per line — see scores-io.js
   console.log(`audit merged: ${totalVerdicts} verdicts · agreement ${agreement}% (${summary.trusted ? "TRUSTED" : "NOT trusted — investigate"}) · ${fp} FP + ${fn} FN → ${flips} conversations re-scored`);
 } else { console.error("unknown command"); process.exit(1); }
