@@ -60,7 +60,12 @@ post-turn transcript; over-inclusion is recoverable, a beheaded answer is not; 4
 The legacy `replyTail` (last 500 chars) remains for compatibility. Display and the judge
 both consume `replyText` through `reply-clean.js`, which strips widget chrome
 (suggested-reply chips, feedback UI, price/rating fragments, "powered by" footers) so
-neither the reader nor the judge credits UI noise as prose.
+neither the reader nor the judge credits UI noise as prose. It also strips captured
+stylesheet text: a shadow root has no `innerText`, so the shadow-DOM reader falls back to
+`textContent`, which includes the text of the widget's `<style>` elements
+(`@keyframes …{…}.shop-cart-spinner{…}` glued to the answer). `stripCapturedCss` removes
+only spans that parse as CSS rules (a selector or at-rule followed by a declaration block),
+for every vendor alike; prose with braces or colons is left as it is.
 
 **Delivery style (streaming vs atomic) is a pinned engine property.** The DOM
 growth-events proxy misclassifies both ways: a loader plus appended timestamps inflates a
@@ -123,6 +128,16 @@ Widget **status lines** of a human take-over — "Routed to human agent" (Siena)
 **Stored conversations are re-derived at bake time** with the same classifier ([`conversation-outcome.js`](../runner/conversation-outcome.js) `rederiveHandover`, used by `gen.js`, `scoreboard-preview.js` and `eval-pack.js`), for every vendor: a transfer the old rules missed becomes the handover and the replies after it are re-attributed to the human (not timed, not judged as the AI's); an old "handover" that now reads as an offer becomes an offer; one that reads as nothing is cleared. A conversation the old rules cut short stays short — it is re-labelled, never re-extended.
 
 Before this split every signal ended the conversation. Of 6,885 conversations captured 2026-08-18 → 09-16, 1,748 carried a signal and 794 died before three timed answers; re-classifying the stored text puts ~900 of the 1,748 in the *offer* class and ~130 as regex false positives (e.g. "share your order number? It should start with AL followed by 7 digits"). The same audit found transfers the old patterns missed ("I've passed your request to our team, and a person will follow up"), now caught. Details: [`notes/capture-yield-2026-09-28.md`](../notes/capture-yield-2026-09-28.md).
+
+### Offline auto-replies (since 2026-12-10)
+
+Some live-chat widgets have nobody behind them at capture time, human or AI, and answer every message with the same canned line: *"Nos conseillers étant momentanément indisponibles, nous vous invitons à remplir le formulaire ci-dessus ou à nous contacter pendant nos horaires d'ouverture…"*, *"We're not available right now. Please leave your details so we can get back to you soon!"*. The line lands in about two seconds, so left alone it reads as a fast, fully automated answer. A reply is treated as an offline auto-reply only when all three hold ([`classify.js`](../runner/classify.js) `offlineFormRepeats`), identically for every vendor:
+
+1. it says the staff or the chat is **unavailable** now (unavailable, offline, away, closed, outside opening hours; English and French);
+2. it **redirects** to an asynchronous route (fill in the form, leave a message or your details, contact us during opening hours, we will get back to you);
+3. the **same reply** comes back to at least two different questions of the conversation (compared after normalising case and whitespace).
+
+Such a turn is **not a timed answer**: it carries no latency and cannot count as automation. A conversation made only of these has no timed answer and is `no_answer` (left out of every aggregate, like the "we're away, leave a message" widgets the runner already refuses to time at capture). When the AI did answer other turns and sent the shopper to the offline form on the rest, the conversation is **deflected**. Condition 3 is what keeps real answers out: an answer that mentions opening hours or a contact form in passing fails condition 1, and an assistant that says once that its advisors are offline and then answers is not a repeat. Stored conversations are re-derived at bake time ([`conversation-outcome.js`](../runner/conversation-outcome.js) `deriveOutcome`), so the rule applies to past captures as well as new ones.
 
 ### Channel-deflection penalty (support quality)
 

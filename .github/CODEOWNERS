@@ -1,0 +1,23 @@
+# Code owners (PLTIRS-13958). The "protect main" ruleset requires a code owner's approval on any
+# pull request that changes a file with an owner. Nothing can bypass that ruleset.
+#
+# Why: the publisher App (gorgias-benchmark-publisher) may merge its own nightly PR without an
+# approval. An App is never a code owner, so it can only merge a PR that changes nothing but the
+# unowned files below. Any change to code, workflows, scripts or runner/vendors.js needs one of
+# the people below, whoever opened it.
+#
+# Everything is owned by default; the later lines take files back out. Later lines win.
+* @max-pruv @RomainLapeyre @vicdup
+
+# Nightly data, written by the capture machine: no owner. The same machine deploys these pages to
+# Vercel whether or not its PR merges, so merging them adds no exposure.
+/runner/results/**/*.json
+/runner/eval-scores.json
+/runner/driver-triage.json
+/board.json
+/conv-text.json
+/report.html
+/report-archive.html
+/takeaways.html
+/takeaways-archive.html
+/brand/howto.html

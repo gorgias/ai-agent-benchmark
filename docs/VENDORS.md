@@ -107,9 +107,12 @@ What each assistant is, how its widget is built, the transport it uses, how to o
   cannot upgrade WebSockets the session is created over HTTPS but the socket never carries a frame,
   and the home screen stays inert (observed 2026-12-01 in a cloud sandbox). Capture from a machine
   with direct network access.
-- **Status:** scaffolded, not yet captured. The driver (`WIDGETS.dixa`) is written from the shim's
-  public API; composer selectors, any pre-chat form and the bot/human message labels must be
-  confirmed by the first pilot capture.
+- **Status:** captured since 2026-12-10 (Fly worker, headed under xvfb). 11 stores have valid
+  conversations with an AI agent; 9 are walled as human-staffed chats; the rest are unproven.
+  Two things to know when driving it: open the widget only after the consent banner is gone
+  (some stores hold the loader until consent), and the queue line "Waiting for an agent to join"
+  is shown while the store's own AI agent joins, so it is not a hand-off when an answer follows.
+  Per-store results: `notes/dixa-discovery-2026-12-01.md`, "Second pass".
 
 ---
 

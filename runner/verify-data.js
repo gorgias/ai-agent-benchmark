@@ -8,7 +8,7 @@
 //
 // Checks are INVARIANTS of the pipeline, not opinions about the numbers — the gate
 // never fails because a vendor got better or worse, only because the data is broken.
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const fail = [];
@@ -167,6 +167,26 @@ try {
   if (v2 && /\bdata-suffix="\+"[^>]*data-stat="stores"|data-stat="stores"[^>]*data-suffix="\+"/.test(v2)) {
     fail.push("takeaways.html still paints stores with a + suffix — use the exact STATS.stores count");
   }
+}
+
+// ---- 9. every committed artifact must stay pushable ----
+// GitHub rejects a push that contains any file of 100 MiB or more. On 2026-12-10 eval-scores.json
+// reached 100.24 MiB while five missed nights were being landed, and nothing had warned as it
+// crept up ~1.2 MB a night. A board that cannot be pushed is a board that does not ship, so an
+// over-limit file fails here, before the commit, and one past 90 MiB warns while there is still
+// time to shard it.
+{
+  const MIB = 1024 * 1024, LIMIT = 100 * MIB, WARN = 90 * MIB;
+  const big = ["runner/eval-scores.json", "conv-text.json", "report.html", "report-archive.html"];
+  let worst = 0;
+  for (const f of big) {
+    let size; try { size = statSync(new URL(`../${f}`, import.meta.url)).size; } catch { continue; }
+    worst = Math.max(worst, size);
+    const mib = (size / MIB).toFixed(1);
+    if (size >= LIMIT) fail.push(`${f} is ${mib} MiB — GitHub rejects files of 100 MiB or more, this tree cannot be pushed`);
+    else if (size >= WARN) warn.push(`${f} is ${mib} MiB — within 10 MiB of GitHub's 100 MiB per-file limit; shard it before the nightly publish starts failing`);
+  }
+  if (!fail.some((f) => /GitHub rejects/.test(f))) ok(`committed artifacts under GitHub's 100 MiB file limit (largest ${(worst / MIB).toFixed(1)} MiB)`);
 }
 
 // ---- verdict ----

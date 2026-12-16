@@ -30,7 +30,11 @@ CORES="$(nproc 2>/dev/null || echo 4)"
 # TARGET intentionally UNSET → balance.mjs adaptive water-line (level every vendor up to the
 # current leader, then feed each vendor's LEAST-captured store). Never goes stale.
 echo "===== SERVER CAPTURE START $(date -Is) · cores=$CORES load_cap=$LOAD_CAP =====" >> "$LOG"
-INCLUDE="${INCLUDE:-Siena,Klaviyo,Intercom,DigitalGenius,Kodif,Zendesk,Ada,Envive,Sierra,Gorgias,Decagon,Yuma,Rep AI}" \
+# INCLUDE is a whitelist: a vendor that is not named here is never captured by the nightly run,
+# however many stores it has in vendors.js. Dixa was scaffolded on 2026-12-01 and got no nightly
+# conversation for nine nights because it was missing from this line. When you add a provider,
+# add it here too (docs/ADDING-A-PROVIDER.md, step 10).
+INCLUDE="${INCLUDE:-Siena,Klaviyo,Intercom,DigitalGenius,Kodif,Zendesk,Ada,Envive,Sierra,Gorgias,Decagon,Yuma,Rep AI,Dixa}" \
   BUDGET="${BUDGET:-400}" CONCURRENCY="${CONCURRENCY:-5}" LOAD_CAP="$LOAD_CAP" \
   STORE_TIMEOUT_MIN="${STORE_TIMEOUT_MIN:-18}" RUN_DATE="$(date +%F)" \
   xvfb-run -a node tools/balance.mjs >> "$LOG" 2>&1 &

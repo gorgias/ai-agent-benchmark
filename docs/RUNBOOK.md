@@ -137,9 +137,13 @@ scheduled Fly Machine. These commands are for a manual top-up or when the loop i
 
 The repository rules reject a plain push from the capture machine: master requires a pull request,
 every branch requires verified signatures, and a branch cannot take a second push. `publish.sh`
-therefore signs its commits with `GIT_SIGNING_KEY` — an SSH key whose public half is registered as a
-**signing key** on the GitHub account behind `GIT_TOKEN` — and publishes by creating one branch,
-opening a pull request and merging it through the API, where GitHub signs the squash commit.
+therefore signs its commits with `GIT_SIGNING_KEY` (an SSH key whose public half is registered as a
+**signing key** on the GitHub account whose verified email authors the commits) and publishes by
+creating one branch, opening a pull request and merging it through the API, where GitHub signs the
+squash commit. The push and the API calls authenticate as a **GitHub App** (`GH_APP_ID` +
+`GH_APP_PRIVATE_KEY`): `server/github-app-token.mjs` mints a one-hour installation token scoped to
+this repository with Contents and Pull requests write, and git fetches it through a credential
+helper. Personal access tokens (`GIT_TOKEN`) are no longer used.
 
 - Without `GIT_SIGNING_KEY` the branch push is rejected, and the night only survives as
   `/data/unpushed/<date>/{captures,scores}.tar.gz` on the volume. The machine disk is reset to the

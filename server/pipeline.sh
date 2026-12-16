@@ -114,29 +114,36 @@ git config --global user.email "${GIT_EMAIL:-benchmark-bot@gorgias.com}"
 git config --global user.name  "${GIT_NAME:-benchmark capture}"
 git config --global --add safe.directory "$(pwd)"
 
-# Git auth inside the container. Two supported paths, because which one you can use depends on
-# GitHub org policy, not on preference:
+# Git auth inside the container. Two supported paths:
 #
-#   GIT_SSH_KEY  — a repo DEPLOY KEY (write-enabled). Scoped to this single repo, addable by any
-#                  repo admin, and it needs no organisation-level approval. Preferred: least
-#                  privilege AND fewest external dependencies.
-#   GIT_TOKEN    — a personal access token. Fine-grained tokens require the org to have opted in;
-#                  a classic token needs `repo` scope, which grants far more than this box needs.
+#   GH_APP_ID + GH_APP_PRIVATE_KEY: a GitHub App installed on this repository. Preferred, and
+#                  the only path that can publish: publish.sh needs the API to open and merge the
+#                  nightly pull request. server/github-app-token.mjs mints a one-hour installation
+#                  token scoped to this repo (contents + pull requests) and git asks it for one
+#                  through a credential helper, so no token ever sits in .git/config and an
+#                  eleven-hour run never outlives its token.
+#   GIT_SSH_KEY: a repo DEPLOY KEY (write-enabled). Git transport only: captures still reach a
+#                  branch, but nothing can open the pull request, so the board's master stays behind.
 #
-# Whichever is set, it arrives as a Fly secret so it never lands in the image or the logs.
-if [ -n "${GIT_SSH_KEY:-}" ]; then
+# Personal access tokens (the old GIT_TOKEN) are no longer supported: a PAT belongs to one person,
+# and on 2026-11-12 it lost "Pull requests" permission and every publish failed until noticed.
+# Both paths arrive as Fly secrets so they never land in the image or the logs.
+export GIT_TERMINAL_PROMPT=0                 # a failed credential lookup must fail, not hang on a prompt
+if [ -n "${GH_APP_ID:-}" ] && [ -n "${GH_APP_PRIVATE_KEY:-}" ]; then
+  git config --global credential.https://github.com.helper ""
+  git config --global --add credential.https://github.com.helper "!node $(pwd)/server/github-app-token.mjs"
+  git remote set-url origin "https://github.com/${GIT_REPO:-gorgias/ai-agent-benchmark}.git"
+elif [ -n "${GIT_SSH_KEY:-}" ]; then
   mkdir -p /root/.ssh && chmod 700 /root/.ssh
   printf '%s\n' "$GIT_SSH_KEY" > /root/.ssh/id_ed25519
   chmod 600 /root/.ssh/id_ed25519
   ssh-keyscan -t rsa,ed25519 github.com >> /root/.ssh/known_hosts 2>/dev/null
   export GIT_SSH_COMMAND="ssh -i /root/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
   git remote set-url origin "git@github.com:${GIT_REPO:-gorgias/ai-agent-benchmark}.git"
-elif [ -n "${GIT_TOKEN:-}" ]; then
-  git remote set-url origin "https://x-access-token:${GIT_TOKEN}@github.com/${GIT_REPO:-gorgias/ai-agent-benchmark}.git"
 fi
 if ! git ls-remote --exit-code origin >/dev/null 2>&1; then
   say "WARNING: cannot reach origin — captures will stay on the volume and never reach the board."
-  say "         Set GIT_SSH_KEY (repo deploy key, write access) or GIT_TOKEN, then redeploy."
+  say "         Set GH_APP_ID + GH_APP_PRIVATE_KEY (GitHub App installed on the repo), then redeploy."
 fi
 
 # ANTI-COLLISION LOCK. Two captures running at once inflate every measured latency, which

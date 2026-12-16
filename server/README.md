@@ -125,7 +125,8 @@ All via `fly secrets set` — never in a file, never in the image.
 
 | Secret | Without it |
 |---|---|
-| `GIT_SSH_KEY` (repo deploy key) or `GIT_TOKEN` | captures stay on the volume and never reach the board |
+| `GH_APP_ID` + `GH_APP_PRIVATE_KEY` (GitHub App installed on the repo, Contents + Pull requests: write; `GH_APP_INSTALLATION_ID` optional) | captures stay on the volume and never reach the board. A `GIT_SSH_KEY` deploy key can still push, but cannot open the publish pull request |
+| `GIT_SIGNING_KEY` | the repo rules reject unsigned commits, so the night only survives in `/data/unpushed` |
 | `ANTHROPIC_API_KEY` | nothing is judged, so nothing publishes; captures still accumulate |
 | `VERCEL_TOKEN` | the board is baked, gated and pushed, but the live site stays stale |
 | `SITE_PASSWORD` | the deploy happens but cannot be read back, so it reports **UNVERIFIED** rather than success |

@@ -185,3 +185,81 @@ test("German Dixa queue line and timestamps are stripped", () => {
   const q = "Hi! I'm shopping but not sure what's right for me, can you help me choose?";
   assert.equal(stripWidgetChrome(`${q}\nWarten auf den Beitritt eines Agenten\nAI.Assistant.Anna ist dem Gespräch beigetreten\nNatürlich helfe ich dir gerne!\nJetzt`, q), "Natürlich helfe ich dir gerne!");
 });
+
+// ---- captured stylesheet text (2026-12-10 audit: sierra-melin, olukai, faherty, thirdlove; envive-bandolier) ----
+import { stripCapturedCss } from "./reply-clean.js";
+const SHEET = '@keyframes shop-cart-spin{to{transform:rotate(360deg)}}.shop-cart-spinner{display:inline-block;width:11px;height:11px;border:1.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:shop-cart-spin 0.7s linear infinite;vertical-align:middle;}*::-webkit-scrollbar{width:6px;height:6px;}*::-webkit-scrollbar-thumb:hover{background:rgba(255, 255, 255, 0.32);}*{scrollbar-width:thin;scrollbar-color:rgba(255, 255, 255, 0.18) transparent;}@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:0.01ms !important;scroll-behavior:auto !important;}}[part~="agent-transfer-email-choice"] > div:first-child{font-weight:600;}[part~="agent-transfer-email-choice"] > div:has(> svg){display:inline-flex;background:rgba(var(--shop-ink-rgb,255,255,255),0.07);}[part~="agent-transfer-email-choice"] label{display:block;font-size:12px;}';
+const noCss = (out) => assert.ok(!/[{}]|@keyframes|@media|scrollbar|!important|:host|--tw-|\bvar\(/.test(out), "stylesheet text left: " + out);
+
+test("stripWidgetChrome: a stylesheet glued to the end of the answer is removed (sierra-melin)", () => {
+  const q = "Can I change the shipping address on an order I just placed?";
+  const answer = "I can check whether an address change is possible. What’s your order number and the email address used to place the order?";
+  const raw = `Virtual AgentAgent said: ${answer}DisclosurePhone support also available. We and our service provider may record your chat with us.Agent saidHi, I'm an AI agent. How can I help you today?You said${q}Agent said${answer}${SHEET}`;
+  assert.equal(stripWidgetChrome(raw, q), answer);
+});
+test("stripWidgetChrome: a stylesheet in the middle of the reply goes, the text on both sides stays", () => {
+  const raw = "Absolutely — I can help narrow down a few good options within your budget.@keyframes shop-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}The Legend HydroBlack$79Coronado Links HydroCobblestone$89";
+  const out = stripWidgetChrome(raw, "");
+  noCss(out);
+  assert.ok(out.startsWith("Absolutely — I can help narrow down a few good options within your budget."), out);
+  assert.ok(out.includes("The Legend HydroBlack$79Coronado Links HydroCobblestone$89"), out);
+});
+test("stripWidgetChrome: several <style> elements with a stray counter between them, cut by the capture cap (sierra-faherty)", () => {
+  const raw = "Your bag is empty. Continue shopping, or ask me to find another Faherty favorite.@media(max-width:359px){[data-faherty-shell-header]{padding-left:12px;padding-right:12px;}}0*{scrollbar-width:none;}*::-webkit-scrollbar{width:0;height:0;display:none;}span.bg-chatBorder{display:none;}[part~='chat-upload-button']{display:flex;visibility:visibl…";
+  assert.equal(stripWidgetChrome(raw, ""), "Your bag is empty. Continue shopping, or ask me to find another Faherty favorite.");
+});
+test("stripWidgetChrome: spaced rules with a multi-line selector list before the answer (sierra-thirdlove)", () => {
+  const raw = ":host .fill-chatTitleBarText.text-chatTitleBarText { stroke: #000000; }\n:host .fill-chatTitleBarText > svg { display: block; }\n:host .fill-chatTitleBarText > svg > path,\n:host .fill-chatTitleBarText > svg > circle { fill: #000000; }\nTo get started as a beginner, you really just need to pick a style you like and find your size.";
+  assert.equal(stripWidgetChrome(raw, ""), "To get started as a beginner, you really just need to pick a style you like and find your size.");
+});
+test("stripWidgetChrome: a reply tail that is nothing but a beheaded stylesheet cleans to empty", () => {
+  // replyTail keeps the last 500 chars: it can open in the middle of a selector or of a declaration block
+  assert.equal(stripWidgetChrome('v:has(> svg){display:inline-flex;gap:6px;}[part~="agent-transfer-email-choice"] > div:has(> svg) > span{min-width:0;}[part~="agent-transfer-email-choice"] label{display:block;font-size:12px;}', ""), "");
+  assert.equal(stripWidgetChrome('in-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }*,:before,:after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}:before,:after{--tw-content: ""}html,:host{line-height:1.5;-webkit-text-size-adjust:100%;font-family:Inter Variable,Poppins,sans-serif;font-f…', ""), "");
+});
+test("stripWidgetChrome: stylesheets cut short by the capture cap, at every point a cut can fall", () => {
+  const answer = "You can find more details or submit a claim on our warranty page.";
+  for (const cut of [
+    "@keyframes shop-cart-spin{to{transf…",                                                   // inside a nested declaration
+    "*::-webkit-scrollbar-track{b…",                                                         // inside a property name
+    "@media (prefers-reduced-motion: reduce){*,*::before,*::aft…",                           // inside a nested selector
+    "@keyframes t…",                                                                         // inside an at-rule prelude
+    ".shop-cart-spinner{display:inline-block;}*::-webkit-scrollbar…",                        // after a rule, before the next "{"
+    ".a{display:none;}:host([data-faherty-chat-inert]) div.z-embed,:host([data-faherty-ch…", // inside an attribute selector
+    ".tl-card-hover-surface {\ntransform: none;\ntransition:\ntransform var(--tl-dur, 650ms) linear(0 0%, 0.097098 5%, 1.006221 100%) 0ms,\nfilter var(--tl-dur, 650ms) 0ms;\n.tl-rec-card:first-child {\ntransform-origin: left center;\n@keyframes tl-rec-card-shimmer {\nfrom { background-position: 200% 0; }\nto { background-position: -200% 0; }\n.tl-rec-card-skeleton {\nbackground-image: linear-gradient(\n100deg,\nrgba(0, 0, 0, 0.04) 80…",   // closing braces lost in capture
+  ]) {
+    assert.equal(stripWidgetChrome(answer + cut, ""), answer, "cut form not removed: " + cut.slice(0, 50));
+  }
+});
+test("stripWidgetChrome: an inline icon style in mid-sentence goes, the rest of the sentence stays (Envive)", () => {
+  const raw = "Once you add the Tushbaby Hip Carrier#widget-icon--re-vi- path, #widget-icon--re-vi- rect { fill: var(--envive-colors-text-link) !important; }to your cart, you can see the total with discounts.";
+  const out = stripWidgetChrome(raw, "");
+  noCss(out);
+  assert.ok(!/widget-icon|path,/.test(out), out);
+  assert.ok(out.includes("Once you add the Tushbaby Hip Carrier") && out.includes("to your cart, you can see the total with discounts."), out);
+  // the same, when the capture cap cut the sentence: prose after the style is not a selector
+  const cutOut = stripWidgetChrome("Once you add the Tushbaby Hip Carrier#widget-icon--re-vi- path, #widget-icon--re-vi- rect { fill: currentColor; }to your cart, you can see the t…", "");
+  assert.ok(cutOut.includes("to your cart, you can see the t…"), cutOut);
+});
+test("stripCapturedCss: literal <style> and <script> elements are dropped", () => {
+  assert.equal(stripCapturedCss("Returns are free.<style>.a{color:red}</style> Start one from your order page.<script type=\"text/javascript\">window.x = function () { return 1; };</script>").replace(/\s+/g, " ").trim(), "Returns are free. Start one from your order page.");
+});
+test("stripCapturedCss: prose that merely has braces, colons or CSS-sounding words is left exactly as it is", () => {
+  for (const prose of [
+    "Hi {name: John}, thanks for reaching out!",
+    "Use this JSON: {\"status\": \"shipped\"} and the template {} here.",
+    "Press the button {color: red} now",
+    "The sizes are: {S: small; M: medium}",
+    "To reset it, click a button on the side. The display shows 0.",
+    "It comes in three colors: black; navy; olive. Width: 11px wider than the Classic.",
+    "Your order is in the 30-minute cancellation window.If you’d like, I can check its status.",
+    "Our media team handles press requests @media and @keyframes are not things I can help with.",
+    "Standard shipping: 3-5 business days; express: 2 days. Returns: free within 30 days.",
+    "",
+  ]) assert.equal(stripCapturedCss(prose), prose);
+  assert.equal(stripCapturedCss(null), "");
+});
+test("stripCapturedCss: a full stop glued to a capitalised word ends the sentence, it does not start a class selector", () => {
+  const out = stripCapturedCss("Please provide your order ID for verification.Submit#widget-icon--re-ab path, #widget-icon--re-ab rect { fill: currentColor; }");
+  assert.equal(out.trim(), "Please provide your order ID for verification.Submit");
+});
