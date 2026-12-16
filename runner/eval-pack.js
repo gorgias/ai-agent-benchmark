@@ -16,14 +16,16 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { convoValidity, convoOutcome } from "./classify.js";
+import { convoValidity, convoOutcome, connectivityFail } from "./classify.js";
 import { rederiveHandover } from "./conversation-outcome.js";
 import { convoSignals } from "./eval-signals.js";
 import { stripWidgetChrome } from "./reply-clean.js";
 import { isQuarantinedConversation } from "./conversation-quarantine.js";
 import { normalizeUserMessage } from "./message-style.js";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { ROOT, VERSION } from "./missions.js";
+const shadow = process.argv.includes("--shadow");
+const HERE = shadow ? ROOT : path.dirname(fileURLToPath(import.meta.url));
 const RESULTS = path.join(HERE, "results");
 const SCORES = path.join(HERE, "eval-scores.json");
 
@@ -32,6 +34,8 @@ const outDir = args[0];
 const batchSize = Number(args[1]) || 12;
 if (!outDir || outDir.startsWith("--")) { console.error("usage: node eval-pack.js <outDir> [batchSize] [--rejudge ids | --rejudge-file f]"); process.exit(1); }
 fs.mkdirSync(outDir, { recursive: true });
+if (shadow) fs.writeFileSync(path.join(outDir, ".experiment"), VERSION, { flag: "wx" });
+else if (fs.existsSync(path.join(outDir, ".experiment"))) throw Error("Private batch directory");
 
 // --rejudge: pack ONLY these already-scored conversation ids (pinned-cohort re-runs —
 // same conversations, current judge spec — so before/after comparisons are same-sample).
@@ -61,14 +65,16 @@ for (const date of fs.readdirSync(RESULTS).filter((d) => /^\d{4}-\d{2}-\d{2}$/.t
   if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
     const id = `${date}/${f}`;
-    if (isQuarantinedConversation(id)) continue;
+    if (!shadow && isQuarantinedConversation(id)) continue;
     if (rejudge ? !rejudge.has(id) : scored[id]) continue;   // incremental, or pinned re-judge
     let j; try { j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { continue; }
+    if (shadow ? j.experiment?.version !== VERSION : j.experiment != null) continue;
+    if (shadow && (j.gate_blocked || j.provider_mismatch || j.widget_absent || connectivityFail(j.turns))) continue;
     if (j.widget_unavailable) continue;
     // Same hand-off verdicts as the baker: a reply given after a human took over is the human's, and
     // is neither timed nor shown to the judge as the AI's answer (conversation-outcome.js).
     rederiveHandover(j);
-    if (!convoValidity(j.turns).valid) continue;
+    if (!convoValidity(j.turns, shadow ? { minTimed: 1 } : undefined).valid) continue;
     const o = convoOutcome(j.turns);
     const names = [j.store, j.vendor, (j.store || "").split(/\s+/)[0]];
     const turns = (j.turns || []).filter((t) => !t.unsent).map((t) => {
