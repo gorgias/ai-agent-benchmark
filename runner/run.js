@@ -735,7 +735,12 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
 
 (async () => {
   let browser;
-  const launchOpts = { headless: !HEADED, args: ["--disable-blink-features=AutomationControlled",
+  // --force-device-scale-factor=1: on a Retina display, Chrome 159 sizes a cross-origin widget
+  // iframe with the display's real 2x scale while the page is emulated at 1x. The iframe lays out
+  // at twice its visible size (750x1240 inside a 375x620 panel), its buttons fall outside the
+  // visible area and clicks miss (Dixa, 2026-12-14: 11 of 11 local captures failed at open).
+  // Forcing 1x makes both agree on any display; it is a no-op on a 1x monitor and under xvfb.
+  const launchOpts = { headless: !HEADED, args: ["--disable-blink-features=AutomationControlled", "--force-device-scale-factor=1",
     "--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--mute-audio", "--no-first-run",
     "--disable-background-networking", "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
     "--disable-features=Translate,BackForwardCache,MediaRouter"] };
