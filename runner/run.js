@@ -18,8 +18,9 @@
 //   node run.js --mode shopping
 //   node run.js --skip-candidates        # only verified stores
 //
+import { VERSION, ROOT, shadowThemes, nextMessage } from "./missions.js";
 import { chromium } from "playwright";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, link, unlink } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
 import { WIDGETS, STORES, readLatestAssistantReply, readTranscript } from "./vendors.js";
 import { SHOPPING_THEMES, SUPPORT_THEMES } from "./pools.js";
@@ -96,6 +97,13 @@ const skipCandidates = args.includes("--skip-candidates");
 // (Roman's videos were the most persuasive artifact in his Notion doc). Off by default:
 // videos are heavy and slow the pipeline; use for flagship/monthly runs.
 const VIDEO = args.includes("--video");
+const SHADOW = args.includes("--shadow");
+const PILOT = args.includes("--pilot");
+const VARIANT = Number(process.env.SHADOW_VARIANT || 0);
+if (PILOT && !SHADOW) throw Error("--pilot requires --shadow");
+if (SHADOW && (!storeFilter?.length || VIDEO || ![0, 1].includes(VARIANT))) {
+  throw Error("Shadow captures require explicit --store keys, no video and variant 0 or 1");
+}
 const RESUME = !args.includes("--no-resume");   // skip (store,mode) already written this run-date → survives kills
 const SERIAL = args.includes("--serial");        // per-store serialize (cleaner latency, slower); default OFF = max throughput
 // Parallelism: each (store,mode) runs in its own incognito context, so they're
@@ -106,7 +114,8 @@ const THEME_LIMIT = Number((pick("--themes") || [])[0]) || 0;   // 0 = all theme
 const MAX_CONVERSATIONS = Number((pick("--max-conversations") || [])[0]) || Number(process.env.MAX_CONVERSATIONS) || 0;   // 0 = unbounded
 const MODES = (modeFilter || ["shopping", "support"]);
 const STAMP = (process.env.RUN_DATE || new Date().toISOString().slice(0, 10));
-const CAPTURE_BATCH = String(process.env.BENCHMARK_CAPTURE_BATCH || process.env.CAPTURE_BATCH || "")
+if (SHADOW && !/^\d{4}-\d{2}-\d{2}$/.test(STAMP)) throw Error("Invalid shadow date");
+const CAPTURE_BATCH = SHADOW ? (PILOT ? "pilot-" + VARIANT : "full") : String(process.env.BENCHMARK_CAPTURE_BATCH || process.env.CAPTURE_BATCH || "")
   .trim()
   .toLowerCase()
   .replace(/[^a-z0-9._-]+/g, "-")
@@ -138,6 +147,13 @@ let targets = STORES.filter(s => s.url);
 if (storeFilter) { const keys = storeFilter.flatMap(x => x.split(",")).map(x => x.trim()).filter(Boolean); targets = targets.filter(s => keys.includes(s.key)); }
 if (vendorFilter) targets = targets.filter(s => vendorFilter.flatMap(x => x.split(",")).map(x => x.trim().toLowerCase()).includes(s.vendor.toLowerCase()));
 if (skipCandidates) targets = targets.filter(s => !s.candidate);
+if (SHADOW) {
+  const keys = storeFilter.flatMap(x => x.split(","));
+  for (const key of keys) {
+    const site = targets.find(s => s.key === key);
+    if (!site || site.ecommerce === false || site.stateFile) throw Error("Ineligible shadow store " + key);
+  }
+}
 if ((storeFilter || vendorFilter) && !targets.length) { console.error(`✗ --store/--vendor matched ZERO stores (filter: ${JSON.stringify(storeFilter || vendorFilter)}). Check the keys against vendors.js.`); process.exit(1); }
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -290,6 +306,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   const out = {
     key: store.key, vendor: store.vendor, store: store.store, url: openUrl, us: !!store.us, widget: store.widget,
     mode, theme: theme.key, themeLabel: theme.label, date: STAMP, capturedAt: new Date().toISOString(),
+    ...(SHADOW && { experiment: { version: VERSION, cohort: CAPTURE_BATCH, arm: theme.control ? "control" : "missions" } }),
     capture: {
       origin: CAPTURE_ORIGIN.origin,
       origin_explicit: CAPTURE_ORIGIN.explicit,
@@ -436,7 +453,10 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
     let deadRun = 0, aborted = false;
     const useNet = w.transport === "net" && w.net;
     for (let i = 0; i < pool.length; i++) {
-      const q = normalizeUserMessage(pool[i]);
+      if (SHADOW && (aborted || handedOver)) break;
+      const message = SHADOW ? nextMessage(theme, out.turns) : pool[i];
+      if (!message) { out.stopReason = "repeated-reply"; break; }
+      const q = normalizeUserMessage(message);
       if (aborted) {
         out.turns.push({ turn: i + 1, q, by: "human", ttft_ms: null, complete_ms: null,
           ai_latency_ms: null, handover: false, handover_hit: null, unsent: true,
@@ -691,7 +711,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   // Validity gate: a conversation is a real data point only if it hit a handover (a genuine
   // finding) OR produced enough cleanly-timed answers. Otherwise it's noise (menu/offline/
   // timeout) and must not pollute the report.
-  const v = convoValidity(out.turns);
+  const v = convoValidity(out.turns, SHADOW ? { minTimed: 1 } : undefined);
   out.valid = v.valid;
   out.invalid_reason = v.reason;
   // A login-walled conversation is not a measurable data point (a logged-out shopper can't
@@ -723,7 +743,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   catch (e) { browser = await chromium.launch(launchOpts); }
   console.log(HEADED ? "Running HEADED (visible Chrome) — bot-blocked widgets load here." : "Running headless.");
   console.log(`Capture origin: ${CAPTURE_ORIGIN.origin}${CAPTURE_ORIGIN.explicit ? " (explicit)" : " (auto-detected; override with BENCHMARK_CAPTURE_ORIGIN=codex|claude|automation)"}`);
-  const CONV_DIR = `results/${STAMP}/conv`;
+  const CONV_DIR = (SHADOW ? ROOT + "/" : "") + `results/${STAMP}/conv`;
   await mkdir(CONV_DIR, { recursive: true });   // one file PER CONVERSATION (theme)
 
   // Build the (store,mode,theme) task list. EACH theme is one independent ~7-turn
@@ -738,14 +758,15 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   const THEME_KEYS = (process.env.THEME_KEYS || "").split(",").map(s => s.trim()).filter(Boolean);
   for (const store of targets) for (const mode of MODES.filter(m => !store.modes || store.modes.includes(m))) {
     // per-store `modes` restricts a store to specific lanes (e.g. Glamnetic = support only)
-    let themes = mode === "support" ? SUPPORT_THEMES : SHOPPING_THEMES;
+    let themes = SHADOW ? shadowThemes(mode, PILOT, VARIANT) : mode === "support" ? SUPPORT_THEMES : SHOPPING_THEMES;
     if (THEME_LIMIT) themes = themes.slice(0, THEME_LIMIT);
     if (THEME_KEYS.length) themes = themes.filter(t => THEME_KEYS.includes(t.key));
     for (const theme of themes) {
       // RESUME: skip only if a VALID capture exists. Network/load failures (0 turns) AND
       // noise captures (invalid: menu/offline/timeout with no handover) are re-tried,
       // never treated as done — so a re-run keeps trying to get a clean measurement.
-      if (RESUME && existsSync(convFile(store.key, mode, theme.key))) {
+      if ((RESUME || SHADOW) && existsSync(convFile(store.key, mode, theme.key))) {
+        if (SHADOW) { skipped++; continue; }
         try { const j = JSON.parse(readFileSync(convFile(store.key, mode, theme.key), "utf8")); if (j.turns && j.turns.length > 0 && (j.valid !== false || j.gate_blocked)) { skipped++; continue; } } catch {}
       }
       tasks.push({ store, mode, theme });
@@ -780,7 +801,8 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   mkdirSync(LOCK_DIR, { recursive: true });
   const lockPath = (t) => `${LOCK_DIR}/${t.store.key}-${t.mode}-${t.theme.key}.lock`;
   function claimConv(t) {
-    if (RESUME && existsSync(convFile(t.store.key, t.mode, t.theme.key))) {
+    if ((RESUME || SHADOW) && existsSync(convFile(t.store.key, t.mode, t.theme.key))) {
+      if (SHADOW) return false;
       try { const j = JSON.parse(readFileSync(convFile(t.store.key, t.mode, t.theme.key), "utf8")); if (j.turns && j.turns.length > 0 && (j.valid !== false || j.gate_blocked)) return false; } catch {}
     }
     try { writeFileSync(lockPath(t), String(process.pid), { flag: "wx" }); return true; }
@@ -822,7 +844,15 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
           res = await runStoreMode(browser, t.store, t.mode, t.theme, { recover: true });
         }
         // WRITE THIS CONVERSATION IMMEDIATELY — finest-grained durability.
-        await writeFile(convFile(t.store.key, t.mode, t.theme.key), JSON.stringify(res)).catch(e => console.log("write err", e.message));
+        const file = convFile(t.store.key, t.mode, t.theme.key);
+        if (SHADOW) {
+          // A stopped process must never leave a partial JSON that resume would skip.
+          const tmp = file + "." + process.pid + ".tmp";
+          await writeFile(tmp, JSON.stringify(res));
+          try { await link(tmp, file); } finally { await unlink(tmp); }
+        } else {
+          await writeFile(file, JSON.stringify(res)).catch(e => console.log("write err", e.message));
+        }
         done++;
         console.log(`  ✔ [${done}/${tasks.length}] ${t.store.key}/${t.mode}/${t.theme.key} · ${res.gate_blocked ? "⛔ login-walled (excluded)" : `success ${res.stats.success_rate ?? "n/a"}% · avg ${res.stats.avg_ms ?? "n/a"}ms`}${res.stats.handover_turn ? `  🚩 handover@T${res.stats.handover_turn}` : ""}`);
       } catch (e) { failed++; console.log(`  ✗ ${t.store.key}/${t.mode}/${t.theme.key} ERR ${String(e).slice(0, 100)}`); }
@@ -831,5 +861,6 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
   }
   await Promise.all(Array.from({ length: Math.min(CONC, tasks.length) }, (_, i) => worker(i + 1)));
   await browser.close();
+  if (SHADOW && failed) process.exitCode = 1;
   console.log(`Done. Wrote ${done} conversations (${failed} failed${lockSkipped ? `, ${lockSkipped} claimed by a parallel run` : ""}) to ${CONV_DIR}/`);
 })();
