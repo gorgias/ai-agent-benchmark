@@ -1,16 +1,16 @@
 # Code owners (PLTIRS-13958). The "protect main" ruleset requires a code owner's approval on any
-# pull request that changes a file with an owner.
+# pull request that changes a file with an owner. Nothing can bypass that ruleset.
 #
-# Why: GitHub Apps can approve pull requests, and the publisher App can merge its nightly PR
-# without an approval. Without code owners, anyone holding an App key could approve and merge a
-# code change. An App is never a code owner, so code always needs one of the people below.
+# Why: the publisher App (gorgias-benchmark-publisher) may merge its own nightly PR without an
+# approval. An App is never a code owner, so it can only merge a PR that changes nothing but the
+# unowned files below. Any change to code, workflows, scripts or runner/vendors.js needs one of
+# the people below, whoever opened it.
 #
 # Everything is owned by default; the later lines take files back out. Later lines win.
-* @max-pruv @RomainLapeyre
+* @max-pruv @RomainLapeyre @vicdup
 
-# Nightly data: no owner, so the publisher App's data-only PRs need no code owner. The required
-# data-only check (.github/workflows/data-only.yml) makes sure those PRs touch nothing else.
-# runner/vendors.js is code and stays owned, even though nightly sourcing appends stores to it.
+# Nightly data, written by the capture machine: no owner. The same machine deploys these pages to
+# Vercel whether or not its PR merges, so merging them adds no exposure.
 /runner/results/**/*.json
 /runner/eval-scores.json
 /runner/driver-triage.json
@@ -20,3 +20,4 @@
 /report-archive.html
 /takeaways.html
 /takeaways-archive.html
+/brand/howto.html
