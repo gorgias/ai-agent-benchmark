@@ -1,15 +1,15 @@
 {
  "name": "Gorgias AI Agent Benchmark",
  "site": "https://evals.gorgias.com",
- "data_through": "2026-12-15",
+ "data_through": "2026-12-17",
  "ranking_window": {
   "days": 120,
-  "from": "2026-08-18",
-  "to": "2026-12-15"
+  "from": "2026-08-20",
+  "to": "2026-12-17"
  },
  "totals": {
-  "conversations": 17694,
-  "judged_conversations": 17690,
+  "conversations": 17895,
+  "judged_conversations": 17894,
   "vendors": 20,
   "storefronts": 302
  },
@@ -45,9 +45,9 @@
    "rank": 1,
    "vendor": "Decagon",
    "score": 67,
-   "shopping_composite": 72,
-   "support_composite": 62,
-   "score_ci95": 24.8
+   "shopping_composite": 73,
+   "support_composite": 61,
+   "score_ci95": 25.3
   },
   {
    "rank": 2,
@@ -63,7 +63,7 @@
    "score": 63,
    "shopping_composite": 62,
    "support_composite": 64,
-   "score_ci95": 27.8
+   "score_ci95": 27.9
   },
   {
    "rank": 4,
@@ -87,7 +87,7 @@
    "score": 62,
    "shopping_composite": 62,
    "support_composite": 61,
-   "score_ci95": 4.4
+   "score_ci95": 4.5
   },
   {
    "rank": 7,
@@ -115,25 +115,25 @@
   },
   {
    "rank": 10,
-   "vendor": "Siena",
-   "score": 54,
-   "shopping_composite": 51,
-   "support_composite": 56,
-   "score_ci95": 29.5
-  },
-  {
-   "rank": 11,
    "vendor": "Klaviyo",
    "score": 53,
-   "shopping_composite": 61,
+   "shopping_composite": 62,
    "support_composite": 44,
-   "score_ci95": 17.5
+   "score_ci95": 17.8
+  },
+  {
+   "rank": 10,
+   "vendor": "Siena",
+   "score": 53,
+   "shopping_composite": 51,
+   "support_composite": 54,
+   "score_ci95": 32.2
   },
   {
    "rank": 12,
    "vendor": "Zendesk",
    "score": 46,
-   "shopping_composite": 43,
+   "shopping_composite": 44,
    "support_composite": 48,
    "score_ci95": 7.4
   },
@@ -141,16 +141,16 @@
    "rank": 13,
    "vendor": "Kodif",
    "score": 45,
-   "shopping_composite": 46,
+   "shopping_composite": 47,
    "support_composite": 43,
-   "score_ci95": 9.6
+   "score_ci95": 9.9
   },
   {
    "rank": 14,
    "vendor": "DigitalGenius",
-   "score": 43,
-   "shopping_composite": 39,
-   "support_composite": 47,
+   "score": 42,
+   "shopping_composite": 38,
+   "support_composite": 46,
    "score_ci95": 11.4
   }
  ],
@@ -159,24 +159,24 @@
    "rank": 1,
    "vendor": "Envive",
    "composite": 74,
-   "automation_pct": 81,
+   "automation_pct": 80,
    "quality": 60,
-   "latency_mean_s": 6.3,
-   "latency_p75_s": 7.7,
-   "conversations": 668,
+   "latency_mean_s": 6.2,
+   "latency_p75_s": 7.4,
+   "conversations": 645,
    "composite_ci95": 7,
    "ci_storefronts": 7
   },
   {
    "rank": 2,
    "vendor": "Decagon",
-   "composite": 72,
-   "automation_pct": 80,
+   "composite": 73,
+   "automation_pct": 83,
    "quality": 65,
    "latency_mean_s": 8.7,
-   "latency_p75_s": 9.3,
-   "conversations": 145,
-   "composite_ci95": 19.5,
+   "latency_p75_s": 9.2,
+   "conversations": 140,
+   "composite_ci95": 20.2,
    "ci_storefronts": 6
   },
   {
@@ -197,9 +197,9 @@
    "composite": 65,
    "automation_pct": 81,
    "quality": 70,
-   "latency_mean_s": 15.6,
-   "latency_p75_s": 17.8,
-   "conversations": 752,
+   "latency_mean_s": 15.5,
+   "latency_p75_s": 17.7,
+   "conversations": 753,
    "composite_ci95": 2.2,
    "ci_storefronts": 45
   },
@@ -211,7 +211,7 @@
    "quality": 55,
    "latency_mean_s": 10.5,
    "latency_p75_s": 12.1,
-   "conversations": 766,
+   "conversations": 765,
    "composite_ci95": 7.9,
    "ci_storefronts": 16
   },
@@ -220,12 +220,24 @@
    "vendor": "Rep AI",
    "composite": 62,
    "automation_pct": 91,
-   "quality": 58,
+   "quality": 57,
    "latency_mean_s": 17.8,
    "latency_p75_s": 21.7,
-   "conversations": 1376,
-   "composite_ci95": 2.4,
+   "conversations": 1390,
+   "composite_ci95": 2.5,
    "ci_storefronts": 59
+  },
+  {
+   "rank": 6,
+   "vendor": "Klaviyo",
+   "composite": 62,
+   "automation_pct": 66,
+   "quality": 68,
+   "latency_mean_s": 13.2,
+   "latency_p75_s": 16.4,
+   "conversations": 514,
+   "composite_ci95": 11.7,
+   "ci_storefronts": 4
   },
   {
    "rank": 6,
@@ -235,21 +247,9 @@
    "quality": 64,
    "latency_mean_s": 15.3,
    "latency_p75_s": 17.5,
-   "conversations": 542,
-   "composite_ci95": 16.1,
+   "conversations": 532,
+   "composite_ci95": 16.2,
    "ci_storefronts": 5
-  },
-  {
-   "rank": 8,
-   "vendor": "Klaviyo",
-   "composite": 61,
-   "automation_pct": 64,
-   "quality": 68,
-   "latency_mean_s": 13.2,
-   "latency_p75_s": 16.5,
-   "conversations": 527,
-   "composite_ci95": 11.2,
-   "ci_storefronts": 4
   },
   {
    "rank": 9,
@@ -279,47 +279,47 @@
    "rank": 11,
    "vendor": "Siena",
    "composite": 51,
-   "automation_pct": 52,
-   "quality": 58,
-   "latency_mean_s": 14.2,
-   "latency_p75_s": 15,
-   "conversations": 124,
-   "composite_ci95": 18.7,
+   "automation_pct": 51,
+   "quality": 59,
+   "latency_mean_s": 14.3,
+   "latency_p75_s": 14.6,
+   "conversations": 110,
+   "composite_ci95": 19.7,
    "ci_storefronts": 4
   },
   {
    "rank": 12,
    "vendor": "Kodif",
-   "composite": 46,
-   "automation_pct": 60,
+   "composite": 47,
+   "automation_pct": 61,
    "quality": 64,
-   "latency_mean_s": 22.2,
-   "latency_p75_s": 27.3,
-   "conversations": 370,
-   "composite_ci95": 6.6,
+   "latency_mean_s": 22.1,
+   "latency_p75_s": 27.2,
+   "conversations": 352,
+   "composite_ci95": 6.7,
    "ci_storefronts": 23
   },
   {
    "rank": 13,
    "vendor": "Zendesk",
-   "composite": 43,
-   "automation_pct": 52,
+   "composite": 44,
+   "automation_pct": 53,
    "quality": 27,
    "latency_mean_s": 12,
-   "latency_p75_s": 16.3,
-   "conversations": 720,
-   "composite_ci95": 5.6,
+   "latency_p75_s": 16.4,
+   "conversations": 723,
+   "composite_ci95": 5.5,
    "ci_storefronts": 36
   },
   {
    "rank": 14,
    "vendor": "DigitalGenius",
-   "composite": 39,
-   "automation_pct": 43,
+   "composite": 38,
+   "automation_pct": 41,
    "quality": 41,
-   "latency_mean_s": 16.7,
-   "latency_p75_s": 18.8,
-   "conversations": 812,
+   "latency_mean_s": 16.8,
+   "latency_p75_s": 18.9,
+   "conversations": 790,
    "composite_ci95": 9.1,
    "ci_storefronts": 25
   }
@@ -332,8 +332,8 @@
    "automation_pct": 66,
    "quality": 68,
    "latency_mean_s": 11.9,
-   "latency_p75_s": 12.7,
-   "conversations": 688,
+   "latency_p75_s": 12.6,
+   "conversations": 702,
    "composite_ci95": 4,
    "ci_storefronts": 50
   },
@@ -343,26 +343,14 @@
    "composite": 64,
    "automation_pct": 62,
    "quality": 73,
-   "latency_mean_s": 14.5,
+   "latency_mean_s": 14.4,
    "latency_p75_s": 16.7,
-   "conversations": 430,
+   "conversations": 423,
    "composite_ci95": 22.7,
    "ci_storefronts": 5
   },
   {
    "rank": 3,
-   "vendor": "Decagon",
-   "composite": 62,
-   "automation_pct": 51,
-   "quality": 71,
-   "latency_mean_s": 7.4,
-   "latency_p75_s": 8.8,
-   "conversations": 133,
-   "composite_ci95": 15.4,
-   "ci_storefronts": 6
-  },
-  {
-   "rank": 4,
    "vendor": "Yuma",
    "composite": 61,
    "automation_pct": 65,
@@ -374,16 +362,28 @@
    "ci_storefronts": 7
   },
   {
-   "rank": 4,
+   "rank": 3,
    "vendor": "Rep AI",
    "composite": 61,
    "automation_pct": 66,
    "quality": 58,
-   "latency_mean_s": 13.7,
-   "latency_p75_s": 16.5,
-   "conversations": 489,
+   "latency_mean_s": 13.8,
+   "latency_p75_s": 16.6,
+   "conversations": 498,
    "composite_ci95": 3.7,
    "ci_storefronts": 58
+  },
+  {
+   "rank": 3,
+   "vendor": "Decagon",
+   "composite": 61,
+   "automation_pct": 50,
+   "quality": 71,
+   "latency_mean_s": 7.4,
+   "latency_p75_s": 8.8,
+   "conversations": 131,
+   "composite_ci95": 15.3,
+   "ci_storefronts": 6
   },
   {
    "rank": 6,
@@ -412,13 +412,13 @@
   {
    "rank": 8,
    "vendor": "Siena",
-   "composite": 56,
-   "automation_pct": 57,
-   "quality": 52,
-   "latency_mean_s": 10.1,
-   "latency_p75_s": 9.5,
-   "conversations": 138,
-   "composite_ci95": 22.8,
+   "composite": 54,
+   "automation_pct": 53,
+   "quality": 53,
+   "latency_mean_s": 10.3,
+   "latency_p75_s": 9.7,
+   "conversations": 123,
+   "composite_ci95": 25.5,
    "ci_storefronts": 4
   },
   {
@@ -429,7 +429,7 @@
    "quality": 41,
    "latency_mean_s": 9,
    "latency_p75_s": 9.9,
-   "conversations": 488,
+   "conversations": 484,
    "composite_ci95": 9.8,
    "ci_storefronts": 14
   },
@@ -440,22 +440,22 @@
    "automation_pct": 48,
    "quality": 45,
    "latency_mean_s": 10.9,
-   "latency_p75_s": 14.2,
-   "conversations": 641,
+   "latency_p75_s": 14.4,
+   "conversations": 646,
    "composite_ci95": 4.9,
    "ci_storefronts": 37
   },
   {
    "rank": 11,
    "vendor": "DigitalGenius",
-   "composite": 47,
+   "composite": 46,
    "automation_pct": 46,
    "quality": 49,
-   "latency_mean_s": 14.5,
-   "latency_p75_s": 17.2,
-   "conversations": 705,
+   "latency_mean_s": 14.7,
+   "latency_p75_s": 17.4,
+   "conversations": 693,
    "composite_ci95": 6.9,
-   "ci_storefronts": 25
+   "ci_storefronts": 26
   },
   {
    "rank": 12,
@@ -465,31 +465,31 @@
    "quality": 70,
    "latency_mean_s": 8.8,
    "latency_p75_s": 10.1,
-   "conversations": 566,
-   "composite_ci95": 13.5,
+   "conversations": 546,
+   "composite_ci95": 13.4,
    "ci_storefronts": 4
   },
   {
    "rank": 13,
    "vendor": "Kodif",
    "composite": 43,
-   "automation_pct": 27,
-   "quality": 67,
-   "latency_mean_s": 17.4,
+   "automation_pct": 26,
+   "quality": 68,
+   "latency_mean_s": 17.6,
    "latency_p75_s": 22.4,
-   "conversations": 303,
-   "composite_ci95": 7,
+   "conversations": 289,
+   "composite_ci95": 7.3,
    "ci_storefronts": 22
   },
   {
    "rank": 14,
    "vendor": "Envive",
    "composite": 40,
-   "automation_pct": 21,
-   "quality": 51,
-   "latency_mean_s": 5.2,
-   "latency_p75_s": 4.9,
-   "conversations": 670,
+   "automation_pct": 22,
+   "quality": 50,
+   "latency_mean_s": 5.1,
+   "latency_p75_s": 4.7,
+   "conversations": 642,
    "composite_ci95": 13,
    "ci_storefronts": 7
   }
@@ -583,23 +583,23 @@
    "site": "abbottlyon.com",
    "vendor": "DigitalGenius",
    "shopping": {
-    "composite": 54,
-    "automation_pct": 76,
+    "composite": 53,
+    "automation_pct": 74,
     "quality": 48,
-    "latency_mean_s": 16.6,
-    "conversations": 93,
-    "judged_conversations": 93
+    "latency_mean_s": 16.7,
+    "conversations": 88,
+    "judged_conversations": 88
    },
    "support": {
-    "composite": 67,
-    "automation_pct": 75,
-    "quality": 59,
-    "latency_mean_s": 11.2,
-    "conversations": 36,
-    "judged_conversations": 36
+    "composite": 66,
+    "automation_pct": 74,
+    "quality": 57,
+    "latency_mean_s": 11.1,
+    "conversations": 34,
+    "judged_conversations": 34
    },
    "overall": {
-    "score": 61,
+    "score": 60,
     "basis": "mean of both lanes"
    }
   },
@@ -618,11 +618,11 @@
    },
    "support": {
     "composite": 22,
-    "automation_pct": 7,
-    "quality": 46,
-    "latency_mean_s": 24,
-    "conversations": 26,
-    "judged_conversations": 26
+    "automation_pct": 8,
+    "quality": 45,
+    "latency_mean_s": 23.7,
+    "conversations": 28,
+    "judged_conversations": 28
    },
    "overall": {
     "score": 14,
@@ -711,21 +711,21 @@
    "shopping": {
     "composite": 75,
     "automation_pct": 100,
-    "quality": 75,
-    "latency_mean_s": 15.5,
-    "conversations": 11,
-    "judged_conversations": 11
+    "quality": 76,
+    "latency_mean_s": 15.4,
+    "conversations": 16,
+    "judged_conversations": 16
    },
    "support": {
-    "composite": 81,
-    "automation_pct": 91,
-    "quality": 76,
+    "composite": 84,
+    "automation_pct": 94,
+    "quality": 78,
     "latency_mean_s": 11.6,
-    "conversations": 11,
-    "judged_conversations": 11
+    "conversations": 16,
+    "judged_conversations": 16
    },
    "overall": {
-    "score": 78,
+    "score": 80,
     "basis": "mean of both lanes"
    }
   },
@@ -786,15 +786,23 @@
    "shopping": {
     "composite": 14,
     "automation_pct": 2,
-    "quality": 33,
-    "latency_mean_s": 20.9,
-    "conversations": 40,
-    "judged_conversations": 40
+    "quality": 32,
+    "latency_mean_s": 20.5,
+    "conversations": 45,
+    "judged_conversations": 45
    },
-   "support": null,
+   "support": {
+    "composite": 21,
+    "automation_pct": 0,
+    "quality": 47,
+    "latency_mean_s": 17.9,
+    "conversations": 1,
+    "judged_conversations": 1,
+    "thin": true
+   },
    "overall": {
-    "score": 14,
-    "basis": "shopping only"
+    "score": 18,
+    "basis": "mean of both lanes"
    }
   },
   {
@@ -802,23 +810,23 @@
    "site": "armadamerch.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 68,
-    "automation_pct": 94,
-    "quality": 71,
-    "latency_mean_s": 17.8,
-    "conversations": 18,
-    "judged_conversations": 18
+    "composite": 72,
+    "automation_pct": 100,
+    "quality": 73,
+    "latency_mean_s": 17.3,
+    "conversations": 14,
+    "judged_conversations": 14
    },
    "support": {
-    "composite": 77,
-    "automation_pct": 83,
+    "composite": 79,
+    "automation_pct": 86,
     "quality": 76,
-    "latency_mean_s": 11.7,
-    "conversations": 17,
-    "judged_conversations": 17
+    "latency_mean_s": 11.3,
+    "conversations": 14,
+    "judged_conversations": 14
    },
    "overall": {
-    "score": 73,
+    "score": 76,
     "basis": "mean of both lanes"
    }
   },
@@ -830,20 +838,20 @@
     "composite": 15,
     "automation_pct": 7,
     "quality": 36,
-    "latency_mean_s": 25.3,
-    "conversations": 29,
-    "judged_conversations": 29
+    "latency_mean_s": 24.4,
+    "conversations": 32,
+    "judged_conversations": 32
    },
    "support": {
-    "composite": 40,
-    "automation_pct": 33,
-    "quality": 58,
-    "latency_mean_s": 24.4,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 44,
+    "automation_pct": 42,
+    "quality": 57,
+    "latency_mean_s": 24,
+    "conversations": 13,
+    "judged_conversations": 13
    },
    "overall": {
-    "score": 28,
+    "score": 30,
     "basis": "mean of both lanes"
    }
   },
@@ -854,18 +862,18 @@
    "shopping": {
     "composite": 76,
     "automation_pct": 100,
-    "quality": 77,
-    "latency_mean_s": 15.1,
-    "conversations": 11,
-    "judged_conversations": 11
+    "quality": 78,
+    "latency_mean_s": 15.7,
+    "conversations": 16,
+    "judged_conversations": 15
    },
    "support": {
-    "composite": 73,
+    "composite": 74,
     "automation_pct": 100,
-    "quality": 44,
-    "latency_mean_s": 11.8,
-    "conversations": 9,
-    "judged_conversations": 9
+    "quality": 46,
+    "latency_mean_s": 12,
+    "conversations": 14,
+    "judged_conversations": 14
    },
    "overall": {
     "score": 75,
@@ -906,9 +914,9 @@
     "composite": 37,
     "automation_pct": 7,
     "quality": 74,
-    "latency_mean_s": 14.1,
-    "conversations": 45,
-    "judged_conversations": 45
+    "latency_mean_s": 14.2,
+    "conversations": 43,
+    "judged_conversations": 43
    },
    "overall": {
     "score": 37,
@@ -945,23 +953,23 @@
    "site": "bboutique.co",
    "vendor": "Siena",
    "shopping": {
-    "composite": 52,
-    "automation_pct": 40,
-    "quality": 74,
-    "latency_mean_s": 14.1,
-    "conversations": 28,
-    "judged_conversations": 28
+    "composite": 49,
+    "automation_pct": 28,
+    "quality": 76,
+    "latency_mean_s": 13.6,
+    "conversations": 23,
+    "judged_conversations": 23
    },
    "support": {
-    "composite": 46,
-    "automation_pct": 37,
-    "quality": 51,
+    "composite": 40,
+    "automation_pct": 23,
+    "quality": 52,
     "latency_mean_s": 7.7,
-    "conversations": 25,
-    "judged_conversations": 25
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "overall": {
-    "score": 49,
+    "score": 45,
     "basis": "mean of both lanes"
    }
   },
@@ -1271,20 +1279,20 @@
    "site": "uae.benibeca.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 66,
-    "automation_pct": 85,
-    "quality": 70,
-    "latency_mean_s": 16.5,
-    "conversations": 20,
-    "judged_conversations": 20
+    "composite": 68,
+    "automation_pct": 87,
+    "quality": 71,
+    "latency_mean_s": 16,
+    "conversations": 15,
+    "judged_conversations": 15
    },
    "support": {
-    "composite": 51,
-    "automation_pct": 31,
-    "quality": 74,
-    "latency_mean_s": 11.6,
-    "conversations": 13,
-    "judged_conversations": 13
+    "composite": 49,
+    "automation_pct": 27,
+    "quality": 76,
+    "latency_mean_s": 11.5,
+    "conversations": 11,
+    "judged_conversations": 11
    },
    "overall": {
     "score": 59,
@@ -1340,23 +1348,23 @@
    "site": "blakelyclothing.com",
    "vendor": "DigitalGenius",
    "shopping": {
-    "composite": 63,
-    "automation_pct": 92,
-    "quality": 38,
-    "latency_mean_s": 12.2,
-    "conversations": 14,
-    "judged_conversations": 14
+    "composite": 62,
+    "automation_pct": 91,
+    "quality": 37,
+    "latency_mean_s": 12.3,
+    "conversations": 13,
+    "judged_conversations": 13
    },
    "support": {
-    "composite": 48,
-    "automation_pct": 32,
-    "quality": 64,
+    "composite": 46,
+    "automation_pct": 31,
+    "quality": 62,
     "latency_mean_s": 10.3,
-    "conversations": 48,
-    "judged_conversations": 48
+    "conversations": 44,
+    "judged_conversations": 44
    },
    "overall": {
-    "score": 56,
+    "score": 54,
     "basis": "mean of both lanes"
    }
   },
@@ -1516,23 +1524,23 @@
    "site": "bodyalign.com",
    "vendor": "Rep AI",
    "shopping": {
-    "composite": 69,
-    "automation_pct": 90,
-    "quality": 56,
-    "latency_mean_s": 11.6,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 66,
+    "automation_pct": 87,
+    "quality": 50,
+    "latency_mean_s": 11.9,
+    "conversations": 15,
+    "judged_conversations": 15
    },
    "support": {
-    "composite": 52,
-    "automation_pct": 50,
-    "quality": 51,
-    "latency_mean_s": 10.4,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 49,
+    "automation_pct": 43,
+    "quality": 52,
+    "latency_mean_s": 10.2,
+    "conversations": 14,
+    "judged_conversations": 14
    },
    "overall": {
-    "score": 61,
+    "score": 58,
     "basis": "mean of both lanes"
    }
   },
@@ -1559,23 +1567,23 @@
    "site": "books2door.com",
    "vendor": "Rep AI",
    "shopping": {
-    "composite": 52,
-    "automation_pct": 100,
-    "quality": 30,
-    "latency_mean_s": 21.1,
-    "conversations": 5,
-    "judged_conversations": 5
+    "composite": 43,
+    "automation_pct": 80,
+    "quality": 32,
+    "latency_mean_s": 23.2,
+    "conversations": 10,
+    "judged_conversations": 10
    },
    "support": {
-    "composite": 36,
-    "automation_pct": 40,
-    "quality": 41,
-    "latency_mean_s": 22.7,
-    "conversations": 5,
-    "judged_conversations": 5
+    "composite": 48,
+    "automation_pct": 60,
+    "quality": 44,
+    "latency_mean_s": 22.5,
+    "conversations": 10,
+    "judged_conversations": 10
    },
    "overall": {
-    "score": 44,
+    "score": 46,
     "basis": "mean of both lanes"
    }
   },
@@ -1711,18 +1719,18 @@
    "shopping": {
     "composite": 84,
     "automation_pct": 92,
-    "quality": 70,
-    "latency_mean_s": 4.8,
-    "conversations": 146,
-    "judged_conversations": 146
+    "quality": 69,
+    "latency_mean_s": 4.7,
+    "conversations": 142,
+    "judged_conversations": 142
    },
    "support": {
     "composite": 47,
     "automation_pct": 32,
     "quality": 53,
-    "latency_mean_s": 3.2,
-    "conversations": 150,
-    "judged_conversations": 150
+    "latency_mean_s": 3.1,
+    "conversations": 145,
+    "judged_conversations": 145
    },
    "overall": {
     "score": 66,
@@ -1916,7 +1924,7 @@
     "quality": 62,
     "latency_mean_s": 13.4,
     "conversations": 28,
-    "judged_conversations": 27
+    "judged_conversations": 28
    },
    "support": {
     "composite": 52,
@@ -1970,11 +1978,11 @@
    },
    "support": {
     "composite": 39,
-    "automation_pct": 26,
-    "quality": 56,
-    "latency_mean_s": 15.9,
-    "conversations": 34,
-    "judged_conversations": 34
+    "automation_pct": 27,
+    "quality": 57,
+    "latency_mean_s": 16.2,
+    "conversations": 37,
+    "judged_conversations": 37
    },
    "overall": {
     "score": 29,
@@ -2054,20 +2062,20 @@
    "site": "dimebeautyco.com",
    "vendor": "DigitalGenius",
    "shopping": {
-    "composite": 38,
-    "automation_pct": 30,
-    "quality": 44,
-    "latency_mean_s": 14,
-    "conversations": 28,
-    "judged_conversations": 28
+    "composite": 37,
+    "automation_pct": 29,
+    "quality": 42,
+    "latency_mean_s": 14.1,
+    "conversations": 33,
+    "judged_conversations": 33
    },
    "support": {
     "composite": 82,
     "automation_pct": 100,
     "quality": 67,
-    "latency_mean_s": 12.1,
-    "conversations": 14,
-    "judged_conversations": 14
+    "latency_mean_s": 12.2,
+    "conversations": 16,
+    "judged_conversations": 16
    },
    "overall": {
     "score": 60,
@@ -2104,23 +2112,24 @@
    "site": "dollarshaveclub.com",
    "vendor": "Kodif",
    "shopping": {
-    "composite": 26,
-    "automation_pct": 10,
-    "quality": 64,
-    "latency_mean_s": 23.7,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 30,
+    "automation_pct": 20,
+    "quality": 62,
+    "latency_mean_s": 23.9,
+    "conversations": 5,
+    "judged_conversations": 5
    },
    "support": {
-    "composite": 34,
+    "composite": 36,
     "automation_pct": 20,
-    "quality": 49,
-    "latency_mean_s": 14.1,
-    "conversations": 6,
-    "judged_conversations": 6
+    "quality": 57,
+    "latency_mean_s": 15.6,
+    "conversations": 3,
+    "judged_conversations": 3,
+    "thin": true
    },
    "overall": {
-    "score": 30,
+    "score": 33,
     "basis": "mean of both lanes"
    }
   },
@@ -2156,18 +2165,18 @@
    "shopping": {
     "composite": 18,
     "automation_pct": 10,
-    "quality": 39,
-    "latency_mean_s": 24.9,
-    "conversations": 49,
-    "judged_conversations": 49
+    "quality": 40,
+    "latency_mean_s": 24.8,
+    "conversations": 42,
+    "judged_conversations": 42
    },
    "support": {
-    "composite": 27,
-    "automation_pct": 27,
-    "quality": 28,
-    "latency_mean_s": 17.3,
-    "conversations": 43,
-    "judged_conversations": 43
+    "composite": 28,
+    "automation_pct": 29,
+    "quality": 27,
+    "latency_mean_s": 17.2,
+    "conversations": 36,
+    "judged_conversations": 36
    },
    "overall": {
     "score": 23,
@@ -2180,22 +2189,22 @@
    "vendor": "Zendesk",
    "shopping": {
     "composite": 25,
-    "automation_pct": 12,
-    "quality": 27,
-    "latency_mean_s": 13.6,
-    "conversations": 42,
-    "judged_conversations": 42
+    "automation_pct": 13,
+    "quality": 26,
+    "latency_mean_s": 13.7,
+    "conversations": 37,
+    "judged_conversations": 37
    },
    "support": {
-    "composite": 35,
-    "automation_pct": 12,
-    "quality": 64,
+    "composite": 36,
+    "automation_pct": 14,
+    "quality": 63,
     "latency_mean_s": 14.8,
-    "conversations": 27,
-    "judged_conversations": 27
+    "conversations": 25,
+    "judged_conversations": 25
    },
    "overall": {
-    "score": 30,
+    "score": 31,
     "basis": "mean of both lanes"
    }
   },
@@ -2206,18 +2215,18 @@
    "shopping": {
     "composite": 10,
     "automation_pct": 0,
-    "quality": 22,
+    "quality": 21,
     "latency_mean_s": 20,
-    "conversations": 11,
-    "judged_conversations": 11
+    "conversations": 12,
+    "judged_conversations": 12
    },
    "support": {
     "composite": 65,
-    "automation_pct": 84,
-    "quality": 51,
-    "latency_mean_s": 17.1,
-    "conversations": 30,
-    "judged_conversations": 30
+    "automation_pct": 85,
+    "quality": 50,
+    "latency_mean_s": 17,
+    "conversations": 32,
+    "judged_conversations": 32
    },
    "overall": {
     "score": 38,
@@ -2254,23 +2263,23 @@
    "site": "erikapena.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 63,
-    "automation_pct": 67,
+    "composite": 71,
+    "automation_pct": 87,
     "quality": 77,
-    "latency_mean_s": 15.2,
+    "latency_mean_s": 14.6,
     "conversations": 15,
     "judged_conversations": 15
    },
    "support": {
-    "composite": 65,
-    "automation_pct": 67,
-    "quality": 64,
-    "latency_mean_s": 11.4,
+    "composite": 62,
+    "automation_pct": 60,
+    "quality": 65,
+    "latency_mean_s": 10.6,
     "conversations": 15,
     "judged_conversations": 15
    },
    "overall": {
-    "score": 64,
+    "score": 67,
     "basis": "mean of both lanes"
    }
   },
@@ -2309,7 +2318,7 @@
     "quality": 62,
     "latency_mean_s": 11.9,
     "conversations": 63,
-    "judged_conversations": 62
+    "judged_conversations": 63
    },
    "support": {
     "composite": 62,
@@ -2354,23 +2363,23 @@
    "site": "fansbrands.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 68,
-    "automation_pct": 90,
-    "quality": 77,
-    "latency_mean_s": 17.9,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 66,
+    "automation_pct": 80,
+    "quality": 79,
+    "latency_mean_s": 17.3,
+    "conversations": 5,
+    "judged_conversations": 5
    },
    "support": {
-    "composite": 91,
+    "composite": 92,
     "automation_pct": 100,
-    "quality": 91,
-    "latency_mean_s": 13.5,
-    "conversations": 10,
-    "judged_conversations": 10
+    "quality": 93,
+    "latency_mean_s": 12.7,
+    "conversations": 5,
+    "judged_conversations": 5
    },
    "overall": {
-    "score": 80,
+    "score": 79,
     "basis": "mean of both lanes"
    }
   },
@@ -2423,23 +2432,23 @@
    "site": "wearfigs.com",
    "vendor": "Siena",
    "shopping": {
-    "composite": 61,
-    "automation_pct": 75,
-    "quality": 47,
-    "latency_mean_s": 10.8,
-    "conversations": 51,
-    "judged_conversations": 51
+    "composite": 63,
+    "automation_pct": 80,
+    "quality": 48,
+    "latency_mean_s": 11,
+    "conversations": 44,
+    "judged_conversations": 44
    },
    "support": {
-    "composite": 66,
-    "automation_pct": 73,
+    "composite": 69,
+    "automation_pct": 78,
     "quality": 58,
-    "latency_mean_s": 9.7,
-    "conversations": 30,
-    "judged_conversations": 30
+    "latency_mean_s": 9.9,
+    "conversations": 27,
+    "judged_conversations": 27
    },
    "overall": {
-    "score": 64,
+    "score": 66,
     "basis": "mean of both lanes"
    }
   },
@@ -2451,17 +2460,17 @@
     "composite": 82,
     "automation_pct": 96,
     "quality": 85,
-    "latency_mean_s": 11.6,
-    "conversations": 132,
-    "judged_conversations": 132
+    "latency_mean_s": 11.5,
+    "conversations": 127,
+    "judged_conversations": 127
    },
    "support": {
     "composite": 71,
     "automation_pct": 70,
-    "quality": 77,
-    "latency_mean_s": 12.1,
-    "conversations": 120,
-    "judged_conversations": 120
+    "quality": 76,
+    "latency_mean_s": 12,
+    "conversations": 116,
+    "judged_conversations": 116
    },
    "overall": {
     "score": 77,
@@ -2475,18 +2484,18 @@
    "shopping": {
     "composite": 78,
     "automation_pct": 96,
-    "quality": 49,
-    "latency_mean_s": 4.9,
-    "conversations": 126,
-    "judged_conversations": 126
+    "quality": 48,
+    "latency_mean_s": 4.8,
+    "conversations": 124,
+    "judged_conversations": 124
    },
    "support": {
     "composite": 26,
     "automation_pct": 8,
-    "quality": 31,
-    "latency_mean_s": 4,
-    "conversations": 136,
-    "judged_conversations": 136
+    "quality": 30,
+    "latency_mean_s": 3.8,
+    "conversations": 133,
+    "judged_conversations": 133
    },
    "overall": {
     "score": 52,
@@ -2500,10 +2509,10 @@
    "shopping": {
     "composite": 68,
     "automation_pct": 83,
-    "quality": 57,
+    "quality": 56,
     "latency_mean_s": 10.5,
     "conversations": 12,
-    "judged_conversations": 11
+    "judged_conversations": 12
    },
    "support": {
     "composite": 78,
@@ -2548,20 +2557,20 @@
    "site": "furyou.com",
    "vendor": "Envive",
    "shopping": {
-    "composite": 74,
-    "automation_pct": 79,
+    "composite": 73,
+    "automation_pct": 77,
     "quality": 57,
-    "latency_mean_s": 5.2,
-    "conversations": 82,
-    "judged_conversations": 82
+    "latency_mean_s": 4.8,
+    "conversations": 75,
+    "judged_conversations": 75
    },
    "support": {
     "composite": 28,
     "automation_pct": 0,
-    "quality": 47,
-    "latency_mean_s": 4.1,
-    "conversations": 90,
-    "judged_conversations": 90
+    "quality": 46,
+    "latency_mean_s": 3.9,
+    "conversations": 80,
+    "judged_conversations": 80
    },
    "overall": {
     "score": 51,
@@ -2573,23 +2582,24 @@
    "site": "getjoyfood.com",
    "vendor": "Kodif",
    "shopping": {
-    "composite": 57,
-    "automation_pct": 75,
-    "quality": 59,
-    "latency_mean_s": 17.1,
-    "conversations": 8,
-    "judged_conversations": 8
+    "composite": 63,
+    "automation_pct": 67,
+    "quality": 65,
+    "latency_mean_s": 11.7,
+    "conversations": 3,
+    "judged_conversations": 3,
+    "thin": true
    },
    "support": {
-    "composite": 52,
-    "automation_pct": 67,
-    "quality": 33,
-    "latency_mean_s": 12.1,
-    "conversations": 8,
-    "judged_conversations": 8
+    "composite": 58,
+    "automation_pct": 80,
+    "quality": 31,
+    "latency_mean_s": 10.6,
+    "conversations": 5,
+    "judged_conversations": 5
    },
    "overall": {
-    "score": 55,
+    "score": 61,
     "basis": "mean of both lanes"
    }
   },
@@ -2599,15 +2609,15 @@
    "vendor": "Gorgias",
    "shopping": null,
    "support": {
-    "composite": 71,
-    "automation_pct": 71,
-    "quality": 80,
-    "latency_mean_s": 14.7,
-    "conversations": 24,
-    "judged_conversations": 24
+    "composite": 74,
+    "automation_pct": 75,
+    "quality": 81,
+    "latency_mean_s": 14.6,
+    "conversations": 28,
+    "judged_conversations": 28
    },
    "overall": {
-    "score": 71,
+    "score": 74,
     "basis": "support only"
    }
   },
@@ -2831,21 +2841,21 @@
    "shopping": {
     "composite": 49,
     "automation_pct": 46,
-    "quality": 55,
-    "latency_mean_s": 13.2,
-    "conversations": 32,
-    "judged_conversations": 32
+    "quality": 53,
+    "latency_mean_s": 12.9,
+    "conversations": 30,
+    "judged_conversations": 30
    },
    "support": {
-    "composite": 60,
-    "automation_pct": 70,
-    "quality": 46,
-    "latency_mean_s": 9.8,
-    "conversations": 63,
-    "judged_conversations": 63
+    "composite": 59,
+    "automation_pct": 67,
+    "quality": 48,
+    "latency_mean_s": 10,
+    "conversations": 56,
+    "judged_conversations": 56
    },
    "overall": {
-    "score": 55,
+    "score": 54,
     "basis": "mean of both lanes"
    }
   },
@@ -3077,12 +3087,12 @@
    "site": "isotunes.com",
    "vendor": "Rep AI",
    "shopping": {
-    "composite": 58,
-    "automation_pct": 90,
-    "quality": 50,
-    "latency_mean_s": 18.6,
-    "conversations": 21,
-    "judged_conversations": 21
+    "composite": 59,
+    "automation_pct": 92,
+    "quality": 48,
+    "latency_mean_s": 18.2,
+    "conversations": 25,
+    "judged_conversations": 25
    },
    "support": {
     "composite": 33,
@@ -3153,23 +3163,23 @@
    "site": "josephjoseph.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 26,
+    "composite": 27,
     "automation_pct": 0,
-    "quality": 24,
+    "quality": 29,
     "latency_mean_s": 8.9,
-    "conversations": 15,
-    "judged_conversations": 15
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "support": {
-    "composite": 28,
+    "composite": 30,
     "automation_pct": 0,
-    "quality": 54,
+    "quality": 58,
     "latency_mean_s": 9.1,
-    "conversations": 15,
-    "judged_conversations": 15
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "overall": {
-    "score": 27,
+    "score": 29,
     "basis": "mean of both lanes"
    }
   },
@@ -3178,23 +3188,23 @@
    "site": "joshv.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 54,
-    "automation_pct": 76,
-    "quality": 24,
-    "latency_mean_s": 10.6,
-    "conversations": 33,
-    "judged_conversations": 33
+    "composite": 53,
+    "automation_pct": 72,
+    "quality": 30,
+    "latency_mean_s": 11.4,
+    "conversations": 25,
+    "judged_conversations": 25
    },
    "support": {
-    "composite": 58,
-    "automation_pct": 66,
-    "quality": 48,
-    "latency_mean_s": 10.1,
-    "conversations": 38,
-    "judged_conversations": 38
+    "composite": 57,
+    "automation_pct": 59,
+    "quality": 54,
+    "latency_mean_s": 10.5,
+    "conversations": 29,
+    "judged_conversations": 29
    },
    "overall": {
-    "score": 56,
+    "score": 55,
     "basis": "mean of both lanes"
    }
   },
@@ -3205,21 +3215,21 @@
    "shopping": {
     "composite": 19,
     "automation_pct": 0,
-    "quality": 21,
-    "latency_mean_s": 13.5,
-    "conversations": 22,
-    "judged_conversations": 22
+    "quality": 20,
+    "latency_mean_s": 12.6,
+    "conversations": 18,
+    "judged_conversations": 18
    },
    "support": {
-    "composite": 27,
+    "composite": 25,
     "automation_pct": 0,
-    "quality": 54,
-    "latency_mean_s": 12.2,
-    "conversations": 22,
-    "judged_conversations": 22
+    "quality": 50,
+    "latency_mean_s": 12.1,
+    "conversations": 17,
+    "judged_conversations": 17
    },
    "overall": {
-    "score": 23,
+    "score": 22,
     "basis": "mean of both lanes"
    }
   },
@@ -3432,17 +3442,17 @@
     "composite": 68,
     "automation_pct": 100,
     "quality": 34,
-    "latency_mean_s": 9.8,
-    "conversations": 44,
-    "judged_conversations": 44
+    "latency_mean_s": 9.6,
+    "conversations": 35,
+    "judged_conversations": 35
    },
    "support": {
     "composite": 65,
-    "automation_pct": 84,
+    "automation_pct": 85,
     "quality": 42,
-    "latency_mean_s": 10.5,
-    "conversations": 11,
-    "judged_conversations": 11
+    "latency_mean_s": 10.3,
+    "conversations": 9,
+    "judged_conversations": 9
    },
    "overall": {
     "score": 67,
@@ -3457,17 +3467,17 @@
     "composite": 68,
     "automation_pct": 100,
     "quality": 34,
-    "latency_mean_s": 9.8,
-    "conversations": 44,
-    "judged_conversations": 44
+    "latency_mean_s": 9.6,
+    "conversations": 35,
+    "judged_conversations": 35
    },
    "support": {
     "composite": 65,
-    "automation_pct": 84,
+    "automation_pct": 85,
     "quality": 42,
-    "latency_mean_s": 10.5,
-    "conversations": 11,
-    "judged_conversations": 11
+    "latency_mean_s": 10.3,
+    "conversations": 9,
+    "judged_conversations": 9
    },
    "overall": {
     "score": 67,
@@ -3834,23 +3844,23 @@
    "site": "luluandgeorgia.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 26,
-    "automation_pct": 20,
-    "quality": 23,
-    "latency_mean_s": 14.3,
-    "conversations": 14,
-    "judged_conversations": 14
+    "composite": 28,
+    "automation_pct": 25,
+    "quality": 21,
+    "latency_mean_s": 13.7,
+    "conversations": 19,
+    "judged_conversations": 19
    },
    "support": {
-    "composite": 42,
-    "automation_pct": 33,
+    "composite": 48,
+    "automation_pct": 44,
     "quality": 54,
-    "latency_mean_s": 14.3,
-    "conversations": 12,
-    "judged_conversations": 12
+    "latency_mean_s": 13.8,
+    "conversations": 16,
+    "judged_conversations": 16
    },
    "overall": {
-    "score": 34,
+    "score": 38,
     "basis": "mean of both lanes"
    }
   },
@@ -3859,23 +3869,23 @@
    "site": "madura.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 59,
-    "automation_pct": 76,
-    "quality": 44,
+    "composite": 62,
+    "automation_pct": 82,
+    "quality": 46,
     "latency_mean_s": 12.1,
-    "conversations": 14,
-    "judged_conversations": 14
+    "conversations": 19,
+    "judged_conversations": 19
    },
    "support": {
-    "composite": 85,
-    "automation_pct": 88,
-    "quality": 88,
-    "latency_mean_s": 11.6,
-    "conversations": 8,
-    "judged_conversations": 8
+    "composite": 84,
+    "automation_pct": 85,
+    "quality": 89,
+    "latency_mean_s": 11.3,
+    "conversations": 13,
+    "judged_conversations": 13
    },
    "overall": {
-    "score": 72,
+    "score": 73,
     "basis": "mean of both lanes"
    }
   },
@@ -3957,8 +3967,8 @@
     "automation_pct": 40,
     "quality": 38,
     "latency_mean_s": 10.5,
-    "conversations": 123,
-    "judged_conversations": 123
+    "conversations": 113,
+    "judged_conversations": 113
    },
    "overall": {
     "score": 41,
@@ -4220,23 +4230,25 @@
    "site": "milliondollarbaby.com",
    "vendor": "Kodif",
    "shopping": {
-    "composite": 57,
+    "composite": 61,
     "automation_pct": 100,
-    "quality": 49,
-    "latency_mean_s": 21.9,
-    "conversations": 9,
-    "judged_conversations": 9
+    "quality": 55,
+    "latency_mean_s": 20.5,
+    "conversations": 4,
+    "judged_conversations": 4,
+    "thin": true
    },
    "support": {
     "composite": 63,
-    "automation_pct": 56,
-    "quality": 79,
+    "automation_pct": 50,
+    "quality": 87,
     "latency_mean_s": 15.4,
-    "conversations": 9,
-    "judged_conversations": 9
+    "conversations": 4,
+    "judged_conversations": 4,
+    "thin": true
    },
    "overall": {
-    "score": 60,
+    "score": 62,
     "basis": "mean of both lanes"
    }
   },
@@ -4247,10 +4259,10 @@
    "shopping": {
     "composite": 76,
     "automation_pct": 98,
-    "quality": 61,
+    "quality": 60,
     "latency_mean_s": 10.2,
-    "conversations": 56,
-    "judged_conversations": 56
+    "conversations": 55,
+    "judged_conversations": 55
    },
    "support": {
     "composite": 81,
@@ -4464,19 +4476,19 @@
    "vendor": "Klaviyo",
    "shopping": {
     "composite": 66,
-    "automation_pct": 74,
+    "automation_pct": 75,
     "quality": 66,
     "latency_mean_s": 12.2,
-    "conversations": 187,
-    "judged_conversations": 187
+    "conversations": 184,
+    "judged_conversations": 184
    },
    "support": {
     "composite": 50,
     "automation_pct": 23,
-    "quality": 76,
+    "quality": 75,
     "latency_mean_s": 6.5,
-    "conversations": 186,
-    "judged_conversations": 186
+    "conversations": 176,
+    "judged_conversations": 176
    },
    "overall": {
     "score": 58,
@@ -4514,20 +4526,20 @@
    "site": "nanuk.com",
    "vendor": "Klaviyo",
    "shopping": {
-    "composite": 63,
-    "automation_pct": 62,
+    "composite": 64,
+    "automation_pct": 64,
     "quality": 75,
-    "latency_mean_s": 13.2,
-    "conversations": 195,
-    "judged_conversations": 195
+    "latency_mean_s": 13.1,
+    "conversations": 185,
+    "judged_conversations": 185
    },
    "support": {
     "composite": 44,
-    "automation_pct": 19,
+    "automation_pct": 18,
     "quality": 69,
-    "latency_mean_s": 8.3,
-    "conversations": 183,
-    "judged_conversations": 183
+    "latency_mean_s": 8.2,
+    "conversations": 173,
+    "judged_conversations": 173
    },
    "overall": {
     "score": 54,
@@ -4589,23 +4601,23 @@
    "site": "needbeauty.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 75,
-    "automation_pct": 96,
-    "quality": 68,
-    "latency_mean_s": 12,
-    "conversations": 45,
-    "judged_conversations": 45
+    "composite": 76,
+    "automation_pct": 95,
+    "quality": 69,
+    "latency_mean_s": 11.4,
+    "conversations": 40,
+    "judged_conversations": 40
    },
    "support": {
-    "composite": 57,
-    "automation_pct": 54,
-    "quality": 61,
-    "latency_mean_s": 12,
-    "conversations": 41,
-    "judged_conversations": 41
+    "composite": 52,
+    "automation_pct": 47,
+    "quality": 58,
+    "latency_mean_s": 11.7,
+    "conversations": 36,
+    "judged_conversations": 36
    },
    "overall": {
-    "score": 66,
+    "score": 64,
     "basis": "mean of both lanes"
    }
   },
@@ -4664,23 +4676,23 @@
    "site": "nordicoutdoor.co.uk",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 65,
-    "automation_pct": 88,
-    "quality": 71,
-    "latency_mean_s": 18.3,
-    "conversations": 16,
-    "judged_conversations": 16
+    "composite": 62,
+    "automation_pct": 82,
+    "quality": 70,
+    "latency_mean_s": 18.4,
+    "conversations": 11,
+    "judged_conversations": 11
    },
    "support": {
-    "composite": 58,
-    "automation_pct": 53,
-    "quality": 68,
+    "composite": 57,
+    "automation_pct": 50,
+    "quality": 69,
     "latency_mean_s": 13.9,
-    "conversations": 16,
-    "judged_conversations": 16
+    "conversations": 12,
+    "judged_conversations": 12
    },
    "overall": {
-    "score": 62,
+    "score": 60,
     "basis": "mean of both lanes"
    }
   },
@@ -4693,16 +4705,16 @@
     "automation_pct": 89,
     "quality": 67,
     "latency_mean_s": 18.9,
-    "conversations": 174,
-    "judged_conversations": 174
+    "conversations": 169,
+    "judged_conversations": 169
    },
    "support": {
-    "composite": 54,
+    "composite": 55,
     "automation_pct": 48,
     "quality": 72,
-    "latency_mean_s": 18.8,
-    "conversations": 118,
-    "judged_conversations": 118
+    "latency_mean_s": 18.7,
+    "conversations": 117,
+    "judged_conversations": 117
    },
    "overall": {
     "score": 59,
@@ -4750,9 +4762,9 @@
     "composite": 61,
     "automation_pct": 88,
     "quality": 29,
-    "latency_mean_s": 11.5,
-    "conversations": 50,
-    "judged_conversations": 50
+    "latency_mean_s": 11.2,
+    "conversations": 46,
+    "judged_conversations": 46
    },
    "overall": {
     "score": 62,
@@ -4946,23 +4958,23 @@
    "site": "orei.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 25,
+    "composite": 24,
     "automation_pct": 2,
     "quality": 24,
-    "latency_mean_s": 10.1,
-    "conversations": 36,
-    "judged_conversations": 36
+    "latency_mean_s": 10.6,
+    "conversations": 31,
+    "judged_conversations": 31
    },
    "support": {
-    "composite": 33,
-    "automation_pct": 13,
+    "composite": 32,
+    "automation_pct": 11,
     "quality": 51,
-    "latency_mean_s": 10.5,
-    "conversations": 35,
-    "judged_conversations": 35
+    "latency_mean_s": 10.8,
+    "conversations": 29,
+    "judged_conversations": 29
    },
    "overall": {
-    "score": 29,
+    "score": 28,
     "basis": "mean of both lanes"
    }
   },
@@ -4972,19 +4984,19 @@
    "vendor": "DigitalGenius",
    "shopping": {
     "composite": 54,
-    "automation_pct": 78,
+    "automation_pct": 79,
     "quality": 31,
-    "latency_mean_s": 13.1,
-    "conversations": 90,
-    "judged_conversations": 90
+    "latency_mean_s": 13.2,
+    "conversations": 85,
+    "judged_conversations": 85
    },
    "support": {
     "composite": 50,
     "automation_pct": 45,
-    "quality": 56,
-    "latency_mean_s": 11.4,
-    "conversations": 64,
-    "judged_conversations": 64
+    "quality": 55,
+    "latency_mean_s": 11.5,
+    "conversations": 62,
+    "judged_conversations": 62
    },
    "overall": {
     "score": 52,
@@ -5030,12 +5042,12 @@
     "judged_conversations": 15
    },
    "support": {
-    "composite": 67,
-    "automation_pct": 94,
-    "quality": 34,
-    "latency_mean_s": 8.9,
-    "conversations": 16,
-    "judged_conversations": 16
+    "composite": 68,
+    "automation_pct": 93,
+    "quality": 37,
+    "latency_mean_s": 10.2,
+    "conversations": 15,
+    "judged_conversations": 15
    },
    "overall": {
     "score": 64,
@@ -5147,23 +5159,23 @@
    "site": "pegpaste.com.au",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 54,
+    "composite": 56,
     "automation_pct": 60,
-    "quality": 74,
-    "latency_mean_s": 18.9,
-    "conversations": 10,
-    "judged_conversations": 10
+    "quality": 76,
+    "latency_mean_s": 18,
+    "conversations": 15,
+    "judged_conversations": 15
    },
    "support": {
-    "composite": 42,
-    "automation_pct": 30,
-    "quality": 56,
-    "latency_mean_s": 12.9,
-    "conversations": 10,
-    "judged_conversations": 10
+    "composite": 50,
+    "automation_pct": 40,
+    "quality": 63,
+    "latency_mean_s": 12.4,
+    "conversations": 15,
+    "judged_conversations": 15
    },
    "overall": {
-    "score": 48,
+    "score": 53,
     "basis": "mean of both lanes"
    }
   },
@@ -5173,15 +5185,15 @@
    "vendor": "Ada",
    "shopping": null,
    "support": {
-    "composite": 60,
-    "automation_pct": 83,
+    "composite": 59,
+    "automation_pct": 81,
     "quality": 31,
     "latency_mean_s": 10,
     "conversations": 7,
     "judged_conversations": 7
    },
    "overall": {
-    "score": 60,
+    "score": 59,
     "basis": "support only"
    }
   },
@@ -5566,20 +5578,20 @@
    "site": "puffco.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 63,
+    "composite": 64,
     "automation_pct": 100,
-    "quality": 41,
-    "latency_mean_s": 15.8,
-    "conversations": 15,
-    "judged_conversations": 15
+    "quality": 42,
+    "latency_mean_s": 15.2,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "support": {
-    "composite": 59,
+    "composite": 57,
     "automation_pct": 79,
-    "quality": 35,
-    "latency_mean_s": 12.3,
-    "conversations": 14,
-    "judged_conversations": 14
+    "quality": 32,
+    "latency_mean_s": 12.4,
+    "conversations": 19,
+    "judged_conversations": 19
    },
    "overall": {
     "score": 61,
@@ -5641,23 +5653,23 @@
    "site": "red-light-therapy.co.uk",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 51,
-    "automation_pct": 56,
+    "composite": 56,
+    "automation_pct": 65,
     "quality": 75,
-    "latency_mean_s": 20.1,
-    "conversations": 17,
-    "judged_conversations": 17
+    "latency_mean_s": 19.5,
+    "conversations": 22,
+    "judged_conversations": 22
    },
    "support": {
-    "composite": 46,
-    "automation_pct": 33,
-    "quality": 63,
-    "latency_mean_s": 13.1,
-    "conversations": 13,
-    "judged_conversations": 13
+    "composite": 51,
+    "automation_pct": 39,
+    "quality": 66,
+    "latency_mean_s": 12.7,
+    "conversations": 18,
+    "judged_conversations": 18
    },
    "overall": {
-    "score": 49,
+    "score": 54,
     "basis": "mean of both lanes"
    }
   },
@@ -5946,12 +5958,12 @@
    "site": "saintjamesicedtea.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 59,
-    "automation_pct": 67,
-    "quality": 65,
-    "latency_mean_s": 14.5,
-    "conversations": 21,
-    "judged_conversations": 21
+    "composite": 57,
+    "automation_pct": 56,
+    "quality": 66,
+    "latency_mean_s": 13.5,
+    "conversations": 16,
+    "judged_conversations": 16
    },
    "support": {
     "composite": 61,
@@ -5962,7 +5974,7 @@
     "judged_conversations": 11
    },
    "overall": {
-    "score": 60,
+    "score": 59,
     "basis": "mean of both lanes"
    }
   },
@@ -6023,23 +6035,23 @@
    "site": "scrubangels.com",
    "vendor": "Gorgias",
    "shopping": {
-    "composite": 61,
-    "automation_pct": 73,
+    "composite": 64,
+    "automation_pct": 80,
     "quality": 72,
-    "latency_mean_s": 16.7,
-    "conversations": 15,
-    "judged_conversations": 15
+    "latency_mean_s": 16.9,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "support": {
     "composite": 55,
-    "automation_pct": 60,
+    "automation_pct": 58,
     "quality": 52,
-    "latency_mean_s": 13.3,
-    "conversations": 15,
-    "judged_conversations": 15
+    "latency_mean_s": 12.6,
+    "conversations": 19,
+    "judged_conversations": 19
    },
    "overall": {
-    "score": 58,
+    "score": 60,
     "basis": "mean of both lanes"
    }
   },
@@ -6073,23 +6085,23 @@
    "site": "selectblinds.com",
    "vendor": "Decagon",
    "shopping": {
-    "composite": 77,
-    "automation_pct": 77,
-    "quality": 71,
-    "latency_mean_s": 5.8,
-    "conversations": 39,
-    "judged_conversations": 39
+    "composite": 83,
+    "automation_pct": 88,
+    "quality": 74,
+    "latency_mean_s": 5.5,
+    "conversations": 34,
+    "judged_conversations": 34
    },
    "support": {
-    "composite": 70,
-    "automation_pct": 66,
+    "composite": 69,
+    "automation_pct": 63,
     "quality": 71,
-    "latency_mean_s": 5.6,
-    "conversations": 33,
-    "judged_conversations": 33
+    "latency_mean_s": 5.2,
+    "conversations": 31,
+    "judged_conversations": 31
    },
    "overall": {
-    "score": 74,
+    "score": 76,
     "basis": "mean of both lanes"
    }
   },
@@ -6469,21 +6481,21 @@
    "shopping": {
     "composite": 24,
     "automation_pct": 0,
-    "quality": 29,
-    "latency_mean_s": 11.3,
-    "conversations": 13,
-    "judged_conversations": 13
+    "quality": 28,
+    "latency_mean_s": 11.5,
+    "conversations": 17,
+    "judged_conversations": 17
    },
    "support": {
-    "composite": 36,
-    "automation_pct": 13,
+    "composite": 34,
+    "automation_pct": 10,
     "quality": 60,
-    "latency_mean_s": 11.5,
-    "conversations": 15,
-    "judged_conversations": 15
+    "latency_mean_s": 11.6,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "overall": {
-    "score": 30,
+    "score": 29,
     "basis": "mean of both lanes"
    }
   },
@@ -6497,7 +6509,7 @@
     "quality": 77,
     "latency_mean_s": 18.5,
     "conversations": 25,
-    "judged_conversations": 24
+    "judged_conversations": 25
    },
    "support": {
     "composite": 78,
@@ -6542,23 +6554,23 @@
    "site": "tempurpedic.com",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 60,
-    "automation_pct": 87,
-    "quality": 41,
-    "latency_mean_s": 13.4,
-    "conversations": 15,
-    "judged_conversations": 15
+    "composite": 58,
+    "automation_pct": 80,
+    "quality": 40,
+    "latency_mean_s": 13.2,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "support": {
-    "composite": 51,
-    "automation_pct": 67,
+    "composite": 50,
+    "automation_pct": 65,
     "quality": 30,
-    "latency_mean_s": 11.2,
-    "conversations": 15,
-    "judged_conversations": 15
+    "latency_mean_s": 11.4,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "overall": {
-    "score": 56,
+    "score": 54,
     "basis": "mean of both lanes"
    }
   },
@@ -6617,23 +6629,24 @@
    "site": "themattressshop.com",
    "vendor": "Kodif",
    "shopping": {
-    "composite": 39,
-    "automation_pct": 38,
-    "quality": 68,
-    "latency_mean_s": 26.5,
-    "conversations": 8,
-    "judged_conversations": 8
-   },
-   "support": {
-    "composite": 30,
-    "automation_pct": 20,
-    "quality": 45,
-    "latency_mean_s": 17.4,
+    "composite": 38,
+    "automation_pct": 40,
+    "quality": 63,
+    "latency_mean_s": 25.7,
     "conversations": 5,
     "judged_conversations": 5
    },
+   "support": {
+    "composite": 21,
+    "automation_pct": 0,
+    "quality": 52,
+    "latency_mean_s": 20.7,
+    "conversations": 2,
+    "judged_conversations": 2,
+    "thin": true
+   },
    "overall": {
-    "score": 35,
+    "score": 30,
     "basis": "mean of both lanes"
    }
   },
@@ -6800,12 +6813,12 @@
     "judged_conversations": 5
    },
    "support": {
-    "composite": 35,
-    "automation_pct": 18,
-    "quality": 57,
-    "latency_mean_s": 15,
-    "conversations": 33,
-    "judged_conversations": 33
+    "composite": 36,
+    "automation_pct": 20,
+    "quality": 55,
+    "latency_mean_s": 14.9,
+    "conversations": 37,
+    "judged_conversations": 37
    },
    "overall": {
     "score": 26,
@@ -6820,17 +6833,17 @@
     "composite": 55,
     "automation_pct": 80,
     "quality": 0,
-    "latency_mean_s": 4.3,
-    "conversations": 15,
-    "judged_conversations": 15
+    "latency_mean_s": 4.4,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "support": {
     "composite": 55,
     "automation_pct": 80,
     "quality": 13,
     "latency_mean_s": 3.7,
-    "conversations": 12,
-    "judged_conversations": 12
+    "conversations": 14,
+    "judged_conversations": 14
    },
    "overall": {
     "score": 55,
@@ -6919,19 +6932,19 @@
    "vendor": "Envive",
    "shopping": {
     "composite": 71,
-    "automation_pct": 81,
+    "automation_pct": 79,
     "quality": 50,
-    "latency_mean_s": 5.8,
-    "conversations": 121,
-    "judged_conversations": 121
+    "latency_mean_s": 5.5,
+    "conversations": 111,
+    "judged_conversations": 111
    },
    "support": {
     "composite": 29,
     "automation_pct": 1,
-    "quality": 48,
-    "latency_mean_s": 3.7,
-    "conversations": 119,
-    "judged_conversations": 119
+    "quality": 47,
+    "latency_mean_s": 3.5,
+    "conversations": 109,
+    "judged_conversations": 109
    },
    "overall": {
     "score": 50,
@@ -7258,23 +7271,23 @@
    "site": "wildearth.com.au",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 45,
-    "automation_pct": 60,
-    "quality": 49,
-    "latency_mean_s": 18.7,
-    "conversations": 14,
-    "judged_conversations": 14
+    "composite": 41,
+    "automation_pct": 50,
+    "quality": 48,
+    "latency_mean_s": 18.6,
+    "conversations": 18,
+    "judged_conversations": 18
    },
    "support": {
-    "composite": 46,
-    "automation_pct": 40,
-    "quality": 60,
-    "latency_mean_s": 19,
-    "conversations": 15,
-    "judged_conversations": 15
+    "composite": 45,
+    "automation_pct": 35,
+    "quality": 63,
+    "latency_mean_s": 18.3,
+    "conversations": 20,
+    "judged_conversations": 20
    },
    "overall": {
-    "score": 46,
+    "score": 43,
     "basis": "mean of both lanes"
    }
   },
@@ -7283,23 +7296,23 @@
    "site": "wildling.shoes",
    "vendor": "Zendesk",
    "shopping": {
-    "composite": 49,
-    "automation_pct": 64,
-    "quality": 45,
+    "composite": 47,
+    "automation_pct": 59,
+    "quality": 44,
     "latency_mean_s": 16.1,
-    "conversations": 45,
-    "judged_conversations": 45
+    "conversations": 37,
+    "judged_conversations": 37
    },
    "support": {
-    "composite": 56,
-    "automation_pct": 48,
-    "quality": 70,
-    "latency_mean_s": 15,
-    "conversations": 15,
-    "judged_conversations": 15
+    "composite": 57,
+    "automation_pct": 53,
+    "quality": 67,
+    "latency_mean_s": 14.3,
+    "conversations": 12,
+    "judged_conversations": 12
    },
    "overall": {
-    "score": 53,
+    "score": 52,
     "basis": "mean of both lanes"
    }
   },
