@@ -2669,6 +2669,49 @@ function twSlots(D){
 }
 function twColor(slots,v){ if(v===TW_PIN) return 'var(--tw-s0)'; const i=slots.indexOf(v); return i>=0? 'var(--tw-s'+(i+1)+')' : null; }
 function twMax(D,m){ if(m.max!=null) return m.max; const all=Object.keys(D.vendors).flatMap(v=>twSeries(D,v,m.key)).filter(Boolean).map(p=>p.val); return Math.max(10, Math.ceil(Math.max(0,...all)/10)*10); }
+// Chart geometry is a parameter, so the same weekly series draws both the card in the grid and the
+// expanded modal.
+const TW_SIZE={ card:{W:390,H:222,P:{l:34,r:104,t:12,b:28}, ctx:1.25, line:2.25, dot:3.25, ticks:6, gap:14, cls:''} };
+// The expanded chart is laid out for the width it will actually be shown at: a phone gets a narrower
+// viewBox with fewer week labels, and strokes/type are scaled by user-units-per-CSS-pixel so they land
+// at the same on-screen size whatever the viewport.
+function twModalGeom(){
+  const vw=Math.max(320, window.innerWidth||1024), narrow=vw<=720;
+  const avail=Math.max(240, Math.min(1180, vw-32)-(narrow?28:48));
+  const W=narrow?560:980, k=W/avail;
+  return {W:W, H:narrow?420:470, P:narrow?{l:40,r:104,t:16,b:36}:{l:52,r:158,t:18,b:40},
+    ctx:1.25*k, line:2.4*k, dot:3.4*k, ticks:narrow?5:14, gap:15*k, sw:8*k, fsTick:10.5*k, fsEnd:12*k, cls:' tw-big'};
+}
+function twChartSvg(D,m,slots,o){
+  const vendors=Object.keys(D.vendors), N=D.weeks.length, inFocus=v=>v===TW_PIN||slots.indexOf(v)>=0;
+  const P=o.P, iw=o.W-P.l-P.r, ih=o.H-P.t-P.b, step=N>1? iw/(N-1) : 0;
+  const fsT=o.fsTick? ' font-size="'+o.fsTick.toFixed(1)+'"' : '', fsE=o.fsEnd? ' font-size="'+o.fsEnd.toFixed(1)+'"' : '', sw=o.sw||8;
+  const X=i=> N>1? P.l+i*step : P.l+iw/2;
+  const max=twMax(D,m), Y=val=>P.t+ih-(val/max)*ih;
+  const path=pts=>{ let d='',pen=false; pts.forEach((p,i)=>{ if(!p){ pen=false; return; } d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(p.val).toFixed(1); pen=true; }); return d; };
+  const focusList=slots.filter(v=>v&&D.vendors[v]).concat(D.vendors[TW_PIN]?[TW_PIN]:[]);
+  let g='';
+  [0,max/2,max].forEach(t=>{ const y=Y(t); g+='<line x1="'+P.l+'" x2="'+(P.l+iw)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--tw-grid)"/><text class="tw-tick"'+fsT+' x="'+(P.l-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end">'+Math.round(t)+'</text>'; });
+  const every=Math.max(1,Math.ceil(N/o.ticks));
+  D.weeks.forEach((w,i)=>{ if((N-1-i)%every) return; g+='<text class="tw-tick"'+fsT+' x="'+X(i).toFixed(1)+'" y="'+(o.H-(o.fsTick?10:8))+'" text-anchor="middle">'+twWeekLabel(w)+'</text>'; });
+  vendors.filter(v=>!inFocus(v)).forEach(v=>{ const pts=twSeries(D,v,m.key);
+    g+='<path d="'+path(pts)+'" fill="none" stroke="var(--tw-ctx)" stroke-width="'+o.ctx+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach((p,i)=>{ if(p&&!pts[i-1]&&!pts[i+1]) g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.val).toFixed(1)+'" r="'+(o.ctx*1.6).toFixed(2)+'" fill="var(--tw-ctx)"/>'; }); });
+  const labels=[];
+  focusList.forEach(v=>{ const pts=twSeries(D,v,m.key), c=twColor(slots,v); let last=-1;
+    g+='<path d="'+path(pts)+'" fill="none" stroke="'+c+'" stroke-width="'+o.line+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach((p,i)=>{ if(p){ g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.val).toFixed(1)+'" r="'+o.dot+'" fill="'+c+'" stroke="var(--surface)" stroke-width="1.5"/>'; last=i; } });
+    if(last>=0) labels.push({v:v, c:c, y:Y(pts[last].val)}); });
+  labels.sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labels.length;i++) labels[i].y=Math.max(labels[i].y, labels[i-1].y+o.gap);
+  const over=labels.length? labels[labels.length-1].y-(P.t+ih) : 0;
+  if(over>0) labels.forEach(l=>{ l.y-=over; });
+  labels.forEach(l=>{ const lx=P.l+iw+12; g+='<rect x="'+lx+'" y="'+(l.y-sw/2).toFixed(1)+'" width="'+sw.toFixed(1)+'" height="'+sw.toFixed(1)+'" rx="2" fill="'+l.c+'"/><text class="tw-end"'+fsE+' x="'+(lx+sw+5).toFixed(1)+'" y="'+(l.y+sw/2).toFixed(1)+'">'+twEsc(l.v)+'</text>'; });
+  g+='<line class="tw-xh" x1="0" x2="0" y1="'+P.t+'" y2="'+(P.t+ih)+'" stroke="var(--tw-axis)" visibility="hidden"/>';
+  // the hit rect carries its own geometry so the shared tooltip works at either size
+  g+='<rect class="tw-hit" data-tw-m="'+m.key+'" data-tw-w="'+o.W+'" data-tw-l="'+P.l+'" data-tw-step="'+(step||1).toFixed(3)+'" data-tw-n="'+N+'" x="'+(P.l-step/2).toFixed(1)+'" y="'+P.t+'" width="'+(iw+step).toFixed(1)+'" height="'+ih+'" fill="transparent"/>';
+  return '<svg class="tw-svg'+o.cls+'" viewBox="0 0 '+o.W+' '+o.H+'" role="img" aria-label="'+twEsc(m.title)+' per week">'+g+'</svg>';
+}
 function renderTrends(){
   const el=document.getElementById('trend-grid'); if(!el) return;
   const D=twData(); TW_STATE=D;
@@ -2680,34 +2723,14 @@ function renderTrends(){
   const chips='<div class="tw-chips" role="group" aria-label="Providers in focus"><span class="tw-label">In focus</span>'+
     (D.vendors[TW_PIN]?'<span class="tw-chip tw-pin" title="Always shown"><span class="tw-dot on" style="--tw-dot:var(--tw-s0)"></span>'+TW_PIN+'</span>':'')+
     vendors.filter(v=>v!==TW_PIN).sort((a,b)=>a.localeCompare(b)).map(chipFor).join('')+'</div>';
-  const W=390,H=222,P={l:34,r:104,t:12,b:28}, iw=W-P.l-P.r, ih=H-P.t-P.b, step=N>1? iw/(N-1) : 0;
-  const X=i=> N>1? P.l+i*step : P.l+iw/2;
-  const focusList=slots.filter(v=>v&&D.vendors[v]).concat(D.vendors[TW_PIN]?[TW_PIN]:[]);
-  const path=(pts,Y)=>{ let d='',pen=false; pts.forEach((p,i)=>{ if(!p){ pen=false; return; } d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(p.val).toFixed(1); pen=true; }); return d; };
-  const every=Math.max(1,Math.ceil(N/6));
-  const charts=TW_METRICS.map(m=>{
-    const max=twMax(D,m), Y=val=>P.t+ih-(val/max)*ih;
-    let g='';
-    [0,max/2,max].forEach(t=>{ const y=Y(t); g+='<line x1="'+P.l+'" x2="'+(P.l+iw)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--tw-grid)"/><text class="tw-tick" x="'+(P.l-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end">'+Math.round(t)+'</text>'; });
-    D.weeks.forEach((w,i)=>{ if((N-1-i)%every) return; g+='<text class="tw-tick" x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+twWeekLabel(w)+'</text>'; });
-    vendors.filter(v=>!inFocus(v)).forEach(v=>{ const pts=twSeries(D,v,m.key);
-      g+='<path d="'+path(pts,Y)+'" fill="none" stroke="var(--tw-ctx)" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>';
-      pts.forEach((p,i)=>{ if(p&&!pts[i-1]&&!pts[i+1]) g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.val).toFixed(1)+'" r="2" fill="var(--tw-ctx)"/>'; }); });
-    const labels=[];
-    focusList.forEach(v=>{ const pts=twSeries(D,v,m.key), c=twColor(slots,v); let last=-1;
-      g+='<path d="'+path(pts,Y)+'" fill="none" stroke="'+c+'" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>';
-      pts.forEach((p,i)=>{ if(p){ g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.val).toFixed(1)+'" r="3.25" fill="'+c+'" stroke="var(--surface)" stroke-width="1.5"/>'; last=i; } });
-      if(last>=0) labels.push({v:v, c:c, y:Y(pts[last].val)}); });
-    labels.sort((a,b)=>a.y-b.y);
-    for(let i=1;i<labels.length;i++) labels[i].y=Math.max(labels[i].y, labels[i-1].y+14);
-    const over=labels.length? labels[labels.length-1].y-(P.t+ih) : 0;
-    if(over>0) labels.forEach(l=>{ l.y-=over; });
-    labels.forEach(l=>{ const lx=P.l+iw+12; g+='<rect x="'+lx+'" y="'+(l.y-4).toFixed(1)+'" width="8" height="8" rx="2" fill="'+l.c+'"/><text class="tw-end" x="'+(lx+13)+'" y="'+(l.y+4).toFixed(1)+'">'+twEsc(l.v)+'</text>'; });
-    g+='<line class="tw-xh" x1="0" x2="0" y1="'+P.t+'" y2="'+(P.t+ih)+'" stroke="var(--tw-axis)" visibility="hidden"/>';
-    g+='<rect class="tw-hit" data-tw-m="'+m.key+'" x="'+(P.l-step/2).toFixed(1)+'" y="'+P.t+'" width="'+(iw+step).toFixed(1)+'" height="'+ih+'" fill="transparent"/>';
-    return '<figure class="card tw-card"><h4>'+m.title+'</h4><p>'+m.sub+'</p><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+twEsc(m.title)+' per week">'+g+'</svg></figure>';
-  }).join('');
-  D.geom={W:W, P:P, step:step, N:N};
+  const charts=TW_METRICS.map(m=>
+    '<figure class="card tw-card" data-tw-card="'+m.key+'">'+
+      '<div class="tw-card-hd"><div class="tw-card-ttl"><h4>'+m.title+'</h4><p>'+m.sub+'</p></div>'+
+      '<button type="button" class="tw-exp" data-tw-exp="'+m.key+'" title="Expand chart" aria-label="Expand the '+twEsc(m.title)+' chart">'+
+        '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6.5 1.5H1.5v5M9.5 14.5h5v-5M1.5 1.5l5 5M14.5 14.5l-5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+      '</button></div>'+
+      twChartSvg(D,m,slots,TW_SIZE.card)+
+    '</figure>').join('');
   const spark=(m,v,max)=>{ const w=96,h=26, pts=twSeries(D,v,m.key), sx=i=> N>1? 3+i*((w-6)/(N-1)) : w/2, sy=val=>h-3-(val/max)*(h-6), c=twColor(slots,v)||'var(--tw-spark)';
     let d='',pen=false,last=-1; pts.forEach((p,i)=>{ if(!p){ pen=false; return; } d+=(pen?'L':'M')+sx(i).toFixed(1)+' '+sy(p.val).toFixed(1); pen=true; last=i; });
     return '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'+(last>=0?'<circle cx="'+sx(last).toFixed(1)+'" cy="'+sy(pts[last].val).toFixed(1)+'" r="2.5" fill="'+c+'"/>':'')+'</svg>'; };
@@ -2727,13 +2750,59 @@ function renderTrends(){
     '<p class="tw-note">Each value pools the last 4 weeks that clear the floor, weighted by conversations; the small figure is the change against the 4 weeks before. Click a provider to put it in focus.</p>';
   el.innerHTML=chips+'<div class="tw-charts">'+charts+'</div>'+table;
   twInit();
+  twRenderModal();
   renderLeaders();
+}
+// ---- Expanded chart ------------------------------------------------------------------------
+// One <dialog> reused by the three cards: same series, bigger geometry, plus the focus chips and a
+// metric switcher so you can stay expanded while comparing providers.
+let TW_OPEN=null;
+function twModalEl(){
+  let d=document.getElementById('tw-modal');
+  if(!d){
+    d=document.createElement('dialog'); d.id='tw-modal'; d.className='tw-modal tw'; d.setAttribute('aria-labelledby','tw-modal-title');   // .tw carries the series palette variables
+    d.addEventListener('click',e=>{ if(e.target===d) d.close(); });   // click outside the content closes
+    d.addEventListener('close',()=>{ TW_OPEN=null; });
+    document.body.appendChild(d);
+  }
+  return d;
+}
+function twRenderModal(){
+  if(!TW_OPEN) return;
+  const D=TW_STATE; if(!D||!D.weeks||!D.weeks.length) return;
+  const m=TW_METRICS.find(x=>x.key===TW_OPEN); if(!m) return;
+  const slots=twSlots(D), full=slots.indexOf(null)<0;
+  const chipFor=v=>{ const on=slots.indexOf(v)>=0, dis=!on&&full;
+    return '<button type="button" class="tw-chip" data-tw-v="'+twEsc(v)+'" aria-pressed="'+on+'"'+(dis?' aria-disabled="true" title="Up to 3 providers in focus, remove one first"':'')+'><span class="tw-dot'+(on?' on':'')+'" style="--tw-dot:'+(on?twColor(slots,v):'transparent')+'"></span>'+twEsc(v)+'</button>'; };
+  const chips='<div class="tw-chips" role="group" aria-label="Providers in focus"><span class="tw-label">In focus</span>'+
+    (D.vendors[TW_PIN]?'<span class="tw-chip tw-pin" title="Always shown"><span class="tw-dot on" style="--tw-dot:var(--tw-s0)"></span>'+TW_PIN+'</span>':'')+
+    Object.keys(D.vendors).filter(v=>v!==TW_PIN).sort((a,b)=>a.localeCompare(b)).map(chipFor).join('')+'</div>';
+  const tabs=TW_METRICS.map(x=>'<button type="button" class="tw-mtab" data-tw-exp="'+x.key+'" aria-pressed="'+(x.key===m.key)+'">'+twEsc(x.title)+'</button>').join('');
+  twModalEl().innerHTML=
+    '<div class="tw-modal-hd">'+
+      '<div class="tw-modal-ttl"><p class="tw-modal-eyebrow">'+(MODE==='shopping'?'Shopping':'Support')+' · by week</p>'+
+        '<h3 id="tw-modal-title">'+twEsc(m.title)+'</h3><p class="tw-modal-sub">'+twEsc(m.sub)+'</p></div>'+
+      '<button type="button" class="tw-modal-x" data-tw-close aria-label="Close expanded chart">×</button>'+
+    '</div>'+
+    '<div class="tw-mtabs" role="group" aria-label="Metric">'+tabs+'</div>'+
+    twChartSvg(D,m,slots,twModalGeom())+
+    chips+
+    '<p class="tw-note">One point per week. A provider\'s week is left out below '+TW_FLOOR+' conversations; grey lines are the providers not in focus.</p>';
+}
+function twOpen(key){
+  if(!TW_METRICS.some(x=>x.key===key)) return;
+  TW_OPEN=key; const d=twModalEl(); twRenderModal(); if(!d.open) d.showModal();
 }
 function twInit(){
   if(window.__twInit) return; window.__twInit=true;
   const tip=document.createElement('div'); tip.id='tw-tip'; tip.hidden=true; document.body.appendChild(tip);
   document.addEventListener('click',e=>{
-    const b=e.target.closest&&e.target.closest('[data-tw-v]'); if(!b||b.getAttribute('aria-disabled')==='true') return;
+    const t=e.target; if(!t.closest) return;
+    if(t.closest('[data-tw-close]')){ twModalEl().close(); return; }
+    const ex=t.closest('[data-tw-exp]'); if(ex){ twOpen(ex.getAttribute('data-tw-exp')); return; }
+    const b=t.closest('[data-tw-v]');
+    if(!b){ const card=t.closest('.tw-card'); if(card&&card.getAttribute('data-tw-card')) twOpen(card.getAttribute('data-tw-card')); return; }
+    if(b.getAttribute('aria-disabled')==='true') return;
     const slots=TW_FOCUS[MODE]; if(!slots) return; const v=b.getAttribute('data-tw-v'), i=slots.indexOf(v);
     if(i>=0) slots[i]=null; else { const free=slots.indexOf(null); if(free<0) return; slots[free]=v; }
     renderTrends();
@@ -2741,10 +2810,14 @@ function twInit(){
   const hide=()=>{ tip.hidden=true; document.querySelectorAll('.tw-xh').forEach(l=>l.setAttribute('visibility','hidden')); };
   document.addEventListener('pointermove',e=>{
     const hit=e.target.closest&&e.target.closest('.tw-hit'); if(!hit){ if(!tip.hidden) hide(); return; }
-    const D=TW_STATE, G=D&&D.geom; if(!G) return;
+    const D=TW_STATE; if(!D||!D.weeks||!D.weeks.length) return;
+    const GW=+hit.getAttribute('data-tw-w'), GL=+hit.getAttribute('data-tw-l'), GS=+hit.getAttribute('data-tw-step')||1, GN=+hit.getAttribute('data-tw-n');
+    if(!GW||!GN) return;
+    const host=hit.closest('dialog')||document.body;   // a modal dialog sits in the top layer, so the tip has to live inside it
+    if(tip.parentNode!==host) host.appendChild(tip);
     const m=TW_METRICS.find(x=>x.key===hit.getAttribute('data-tw-m')), svg=hit.ownerSVGElement, r=svg.getBoundingClientRect();
-    const sx=(e.clientX-r.left)*(G.W/r.width), idx=Math.max(0,Math.min(G.N-1, Math.round((sx-G.P.l)/(G.step||1))));
-    const xh=svg.querySelector('.tw-xh'), x=(G.P.l+idx*G.step).toFixed(1);
+    const sx=(e.clientX-r.left)*(GW/r.width), idx=Math.max(0,Math.min(GN-1, Math.round((sx-GL)/GS)));
+    const xh=svg.querySelector('.tw-xh'), x=(GL+idx*GS).toFixed(1);
     document.querySelectorAll('.tw-xh').forEach(l=>{ if(l!==xh) l.setAttribute('visibility','hidden'); });
     xh.setAttribute('x1',x); xh.setAttribute('x2',x); xh.setAttribute('visibility','visible');
     const slots=TW_FOCUS[MODE]||[], list=[TW_PIN].concat(slots.filter(Boolean)).filter(v=>D.vendors[v]);

@@ -3928,6 +3928,37 @@ h1 .grad,
 .tw-metric .d{font-family:var(--font-mono);font-size:11px;color:var(--on-faint);min-width:44px}
 .tw-note{margin:0;font-size:12px;color:var(--on-faint)}
 
+/* expand a trend card into a full-size chart */
+.tw-card{cursor:zoom-in}
+.tw-card-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tw-card-ttl{min-width:0}
+.tw-exp{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--gr-border);border-radius:8px;background:var(--surface);color:var(--on-faint);cursor:pointer}
+.tw-card:hover .tw-exp{color:var(--on);border-color:var(--gr-rule)}
+.tw-exp:hover{background:var(--surface-2);color:var(--on)}
+.tw-exp:focus-visible{outline:2px solid #1981D1;outline-offset:2px}
+.tw-card .tw-exp svg{display:block;width:13px;height:13px}
+dialog.tw-modal{margin:auto;width:min(1180px,calc(100vw - 32px));max-height:92vh;overflow:auto;padding:22px 24px 18px;border:1px solid var(--gr-border);border-radius:16px;background:var(--surface);color:var(--on)}
+dialog.tw-modal::backdrop{background:rgba(24,20,16,.5)}
+.tw-modal-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.tw-modal-ttl{min-width:0}
+.tw-modal-eyebrow{margin:0 0 5px;font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--on-faint)}
+.tw-modal h3{margin:0;font-size:22px;font-weight:600;line-height:1.2;color:var(--on)}
+.tw-modal-sub{margin:5px 0 0;font-size:13px;color:var(--on-muted)}
+.tw-modal-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--gr-border);background:var(--surface);color:var(--on-muted);font-size:20px;line-height:1;cursor:pointer}
+.tw-modal-x:hover{border-color:var(--gr-rule);color:var(--on)}
+.tw-modal-x:focus-visible,.tw-mtab:focus-visible{outline:2px solid #1981D1;outline-offset:2px}
+.tw-mtabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.tw-mtab{font-family:inherit;font-size:12.5px;font-weight:500;line-height:1;padding:8px 14px;border:1px solid var(--gr-border);border-radius:999px;background:var(--surface);color:var(--on-muted);cursor:pointer}
+.tw-mtab:hover{background:var(--surface-2)}
+.tw-mtab[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--surface)}
+.tw-modal .tw-svg{display:block;width:100%;height:auto;margin:6px 0 2px}
+.tw-modal .tw-chips{margin-top:10px}
+.tw-modal .tw-note{margin-top:10px}
+@media (max-width:720px){
+  dialog.tw-modal{width:calc(100vw - 16px);padding:16px 14px 14px;border-radius:12px}
+  .tw-modal h3{font-size:19px}
+}
+
 #intent-sec[data-lane] .qbi-grid{grid-template-columns:1fr}
 #intent-sec .qbi-panel[hidden]{display:none}
 
