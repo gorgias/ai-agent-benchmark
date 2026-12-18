@@ -209,24 +209,26 @@ fi
 node integrity-check.js --quarantine 2>&1 | tail -20 | tee -a "$LOG"
 node boilerplate-audit.mjs 2>&1 | tail -12 | tee -a "$LOG" || true
 
-# ── 4. bake ───────────────────────────────────────────────────────────────────
-say "--- baking (gen.js) ---"
-node gen.js 2>&1 | tail -25 | tee -a "$LOG"
-GRC=${PIPESTATUS[0]}
-if [ "$GRC" -ne 0 ]; then
-  say "gen.js FAILED ($GRC) — nothing baked, nothing deployed"
-  slack ":red_circle: *Benchmark publish failed* — \`gen.js\` errored while baking the board. Nothing was deployed; the live site still shows the previous data."
-  exit 1
-fi
-
-# ── 5. THE GATE ───────────────────────────────────────────────────────────────
-say "--- quality gate (verify-data.js) ---"
-GATE_OUT=$(node verify-data.js 2>&1); GATE_RC=$?
-echo "$GATE_OUT" | tail -30 | tee -a "$LOG"
+# ── 4. bake + 5. THE GATE ─────────────────────────────────────────────────────
+# Functions, because step 6b runs them again when master moved during judging.
+bake_and_gate() {                            # from runner/: exits if gen.js fails; sets GATE_OUT, GATE_RC
+  say "--- baking (gen.js) ---"
+  node gen.js 2>&1 | tail -25 | tee -a "$LOG"
+  GRC=${PIPESTATUS[0]}
+  if [ "$GRC" -ne 0 ]; then
+    say "gen.js FAILED ($GRC) — nothing baked, nothing deployed"
+    slack ":red_circle: *Benchmark publish failed* — \`gen.js\` errored while baking the board. Nothing was deployed; the live site still shows the previous data."
+    exit 1
+  fi
+  say "--- quality gate (verify-data.js) ---"
+  GATE_OUT=$(node verify-data.js 2>&1); GATE_RC=$?
+  echo "$GATE_OUT" | tail -30 | tee -a "$LOG"
+}
+bake_and_gate
 cd ..
 keep scores runner/eval-scores.json runner/conversation-quarantine.json && say "kept the merged scores in $KEEP/scores.tar.gz"
 
-if [ "$GATE_RC" -ne 0 ]; then
+gate_failed() {
   say "QUALITY GATE FAILED — keeping the judging work, discarding the baked board, NOT deploying"
   # Scores cost real money to produce, so never throw them away. The baked artifacts, however, did
   # not pass the gate and must not enter the repo where a later run could push them.
@@ -238,7 +240,8 @@ if [ "$GATE_RC" -ne 0 ]; then
 \`\`\`$(echo "$GATE_OUT" | grep -E '✗' | head -6)\`\`\`
 Scores were merged and pushed; the live board still shows the previous, passing data."
   exit 1
-fi
+}
+[ "$GATE_RC" -ne 0 ] && gate_failed
 say "gate PASSED"
 
 if [ "$DRY" = "1" ]; then
@@ -260,6 +263,25 @@ if [ -f "$V" ] && [ "$(node -e 'const v=require("./'"$V"'");process.stdout.write
 $REASONS
 The gate passed, but publishing was blocked because these numbers would be wrong on the board. Live site unchanged."
   exit 1
+fi
+
+# ── 6b. catch up with master ──────────────────────────────────────────────────
+# Judging and baking take ~35 minutes after the sync at PUBLISH START. A pull request merged in that
+# window changes the same baked files and scores, and tonight's pull request would conflict with it
+# (PLTIRS-13958). Sync again and re-bake on the new master; the gate runs again on what ships.
+git fetch -q origin master >/dev/null 2>&1
+if ! git merge-base --is-ancestor origin/master HEAD 2>/dev/null; then
+  say "master moved while this run judged: syncing again and re-baking on the new master"
+  sync_master
+  if git merge-base --is-ancestor origin/master HEAD 2>/dev/null; then
+    cd runner || exit 1
+    bake_and_gate
+    cd ..
+    [ "$GATE_RC" -ne 0 ] && gate_failed
+    say "gate PASSED on the new master"
+  else
+    say "WARN still behind master after syncing again, publishing anyway: the pull request may conflict"
+  fi
 fi
 
 # ── 7. commit + push the board ────────────────────────────────────────────────

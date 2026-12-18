@@ -27,7 +27,12 @@ CONFLICT_MARKER_RE='^(<<<<<<<|>>>>>>>) '
 heal_conflicts() {
   local f healed=0
   for f in $(git diff --name-only --diff-filter=U 2>/dev/null); do
-    git checkout --theirs -- "$f" >/dev/null 2>&1 || git checkout HEAD -- "$f" >/dev/null 2>&1 || true
+    # A ledger is merged entry by entry, so master's new entries survive next to tonight's.
+    if node runner/ledger-merge.js "$f" >/dev/null 2>&1; then
+      say "healed $f: merged master's entries with this machine's"
+    else
+      git checkout --theirs -- "$f" >/dev/null 2>&1 || git checkout HEAD -- "$f" >/dev/null 2>&1 || true
+    fi
     healed=$((healed+1))
   done
   git reset -q >/dev/null 2>&1 || true
@@ -40,6 +45,35 @@ heal_conflicts() {
       && say "healed $f: conflict markers left by a stash restore — kept master's copy"
   done
   [ "$healed" -gt 0 ] && say "heal_conflicts: resolved $healed path(s)"
+  return 0
+}
+
+# continue_rebase_on_ledgers: finish a rebase that stopped ONLY on the machine's JSON ledgers.
+#
+# WHY (2026-12-18, PLTIRS-13958). The daytime capture checkpoints commit runner/driver-triage.json.
+# A board PR merged during the day changes it too, so the rebase at PUBLISH START stopped there,
+# sync_master aborted it, and the night was judged and baked on the old master. Its pull request
+# then conflicted with master and could not merge (#425, #428). runner/ledger-merge.js merges a
+# ledger entry by entry; any other conflicted path still aborts the rebase, as before.
+# Returns 0 when the rebase completed, non-zero when the caller must abort it.
+in_rebase() { [ -d "$(git rev-parse --git-path rebase-merge 2>/dev/null)" ]; }
+continue_rebase_on_ledgers() {
+  local f u n=0
+  in_rebase || return 1                                       # the pull failed before rebasing (network, …)
+  while in_rebase; do
+    n=$((n+1)); [ "$n" -le 200 ] || return 1                 # one step per local commit; never spin
+    u=$(git diff --name-only --diff-filter=U 2>/dev/null)
+    for f in $u; do
+      node runner/ledger-merge.js "$f" >/dev/null 2>&1 || { say "sync_master: $f conflicts and is not a ledger"; return 1; }
+      say "sync_master: merged $f entry by entry"
+    done
+    # A step whose merged result is already on master has nothing left to commit: skip it.
+    if git diff --cached --quiet 2>/dev/null; then
+      GIT_EDITOR=true git rebase --skip >/dev/null 2>&1 || true
+    else
+      GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 || true
+    fi                                                        # a new stop loops again
+  done
   return 0
 }
 
@@ -60,7 +94,7 @@ sync_master() {
   if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
     git stash push -u -q -m "pipeline-prepull-$(date -u +%s)" >/dev/null 2>&1 && stashed=1
   fi
-  if git pull --rebase origin master >/dev/null 2>&1; then
+  if git pull --rebase origin master >/dev/null 2>&1 || continue_rebase_on_ledgers; then
     after=$(git rev-parse --short HEAD 2>/dev/null || echo "?")
     [ "$before" != "$after" ] && say "synced master $before -> $after" || true
   else
