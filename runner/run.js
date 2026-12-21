@@ -19,6 +19,7 @@
 //   node run.js --skip-candidates        # only verified stores
 //
 import { VERSION, ROOT, shadowThemes, nextMessage } from "./missions.js";
+import { asksForAdd, readCart, observeAdd } from "./cart-evidence.js";
 import { chromium } from "playwright";
 import { mkdir, writeFile, link, unlink } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
@@ -475,6 +476,8 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
         console.log(`  [${store.key}/${mode}/${theme.key}] T${i + 1} (not sent — handed to human)`);
         continue;
       }
+      const checkCart = mode === "shopping" && asksForAdd(q);
+      const cartBefore = checkCart ? await readCart(page) : null;
       let r, handoverTail, replyTail, replyFull;
       if (useNet) {
         try { r = await withTimeout(timeTurnNet(page, net, () => w.send(page, q)), TURN_TIMEOUT_MS + 15000, "turn-net"); }
@@ -585,6 +588,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
         out.widget_unavailable = true;
         out.error = "widget-unavailable: native chat reports its AI agent is temporarily unavailable";
       }
+      if (checkCart) r.cartEvidence = await observeAdd(page, cartBefore);
       // cap generously from the FRONT (keep the beginning; the tail is usually chrome)
       replyFull = replyFull && replyFull.length > 4000 ? replyFull.slice(0, 4000) + "…" : (replyFull || "");
       // Pass the store/vendor name so the bot's own brand label ("Tediber says:") isn't
