@@ -23,6 +23,7 @@ import { chromium } from "playwright";
 import { mkdir, writeFile, link, unlink } from "node:fs/promises";
 import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from "node:fs";
 import { WIDGETS, STORES, readLatestAssistantReply, readTranscript } from "./vendors.js";
+import { finalRead } from "./capture-audit.js";
 import { SHOPPING_THEMES, SUPPORT_THEMES } from "./pools.js";
 import { isGen, isAck, isNoAnswer, classifyHandover, statusTransfer, convoValidity } from "./classify.js";
 import { stripWidgetChrome, LOGIN_GATE } from "./reply-clean.js";
@@ -514,7 +515,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
           const lf = await lateFlush(page, w.scope, sentAt);
           if (lf) { r.complete_ms = lf.complete_ms; if (lf.widget_unavailable) r.widget_unavailable = true; else r.late = true; }
         }
-        const afterSend = await readTranscript(page, w.scope);
+        const afterSend = await finalRead(() => readTranscript(page, w.scope), beforeText, q, r, sleep);
         if (afterSend.unavailable) r.widget_unavailable = true;
         const transcript = afterSend.text;
         handoverTail = transcript.slice(-700);
