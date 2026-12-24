@@ -2166,6 +2166,10 @@ export const STORES = [
   // anonymous visit. candidate:true until a capture proves it drivable end-to-end.
   { key: "repai-bodyalign", vendor: "Rep AI", store: "bodyalign", url: "https://bodyalign.com/", widget: "repai", candidate: true, todo: "also on page: Gorgias — driver must target the Rep AI launcher" }, // auto-sourced 2026-12-15 from https://www.hellorep.ai/case-studies/body-align-a-41-aov-increase-and-16x-roi: host loaded + widget mounted on a cold visit
   { key: "repai-books2door", vendor: "Rep AI", store: "books2door", url: "https://books2door.com/", widget: "repai", candidate: true, todo: "also on page: Ada — driver must target the Rep AI launcher" }, // auto-sourced 2026-12-15 from https://www.hellorep.ai/channel/instagram: host loaded + widget mounted on a cold visit
+  // ── Auto-sourced 2026-12-24 by server/source-merchants.mjs. Each row was verified in a
+  // real browser: the vendor's widget host loaded AND a launcher/container mounted on a cold
+  // anonymous visit. candidate:true until a capture proves it drivable end-to-end.
+  { key: "repai-unclaimedbagga", vendor: "Rep AI", store: "unclaimedbagga", url: "https://unclaimedbaggage.com/", widget: "repai", candidate: true }, // auto-sourced 2026-12-24 from https://www.hellorep.ai/platform/ai-support: host loaded + widget mounted on a cold visit
 ];
 
 // Find a frame by element id / title / name / url. `match` may be a string
