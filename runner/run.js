@@ -419,7 +419,12 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
     console.log(`  [${store.key}/${mode}/${theme.key}] page @${_el()} → opening widget…`);
     // The lane is passed to open(): some widgets gate the conversation behind a topic
     // chooser whose correct branch depends on whether we are shopping or asking support.
-    await withTimeout(w.open(page, mode), 90000, "open");
+    const opened = await withTimeout(w.open(page, mode), 90000, "open");
+    if (opened?.widget_absent) {
+      // Reuse the worker's single fresh-context retry without timing an unsent message.
+      out.widget_absent = true;
+      throw new Error("widget-absent: conversation frame missing after launch");
+    }
     // A routing-menu click made inside open() (Dixa) is stamped for transparency; it is never timed.
     if (page.__routingClick) out.routing_click = page.__routingClick;
     console.log(`  [${store.key}/${mode}/${theme.key}] widget open @${_el()} → first message`);
