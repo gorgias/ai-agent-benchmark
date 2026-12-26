@@ -2166,6 +2166,11 @@ export const STORES = [
   // anonymous visit. candidate:true until a capture proves it drivable end-to-end.
   { key: "repai-bodyalign", vendor: "Rep AI", store: "bodyalign", url: "https://bodyalign.com/", widget: "repai", candidate: true, todo: "also on page: Gorgias — driver must target the Rep AI launcher" }, // auto-sourced 2026-12-15 from https://www.hellorep.ai/case-studies/body-align-a-41-aov-increase-and-16x-roi: host loaded + widget mounted on a cold visit
   { key: "repai-books2door", vendor: "Rep AI", store: "books2door", url: "https://books2door.com/", widget: "repai", candidate: true, todo: "also on page: Ada — driver must target the Rep AI launcher" }, // auto-sourced 2026-12-15 from https://www.hellorep.ai/channel/instagram: host loaded + widget mounted on a cold visit
+
+  // Cold checks on 2026-12-16 found a readable welcome and visible message box inside
+  // app.yuma.ai on both sites. Keep each candidate provisional until a real capture.
+  { key: "yuma-lafourche", vendor: "Yuma", store: "La Fourche", url: "https://lafourche.fr/", widget: "yuma", locale: "fr-FR", candidate: true },
+  { key: "yuma-humankind", vendor: "Yuma", store: "Humankind", url: "https://www.humankindclothing.com/", widget: "yuma", us: true, candidate: true },
 ];
 
 // Find a frame by element id / title / name / url. `match` may be a string

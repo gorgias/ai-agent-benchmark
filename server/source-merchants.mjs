@@ -60,14 +60,16 @@ const WIDGET_OF = { Gorgias: "gorgias", Envive: "envive", Siena: "siena", Ada: "
 const VERIFY = {
   Gorgias:       { host: /gorgias\.chat|config\.gorgias/i,          mount: '[id^="gorgias-chat"],#gorgias-chat-container' },
   Envive:        { host: /cdn\.spiffy\.ai|envive/i,                  mount: '#envive-ai-container,#envive-ai-floating-chat,#spiffy-ai-floating-button' },
-  Siena:         { host: /siena\.cx|chat\.siena/i,                   mount: '[class*="siena"],[id*="siena"]' },
+  Siena:         { host: /siena\.cx|chat\.siena/i,                   mount: '[class*="siena"],[id*="siena"],iframe#SIENA_CHAT_IFRAME' },
   Ada:           { host: /ada\.support|static\.ada/i,                mount: '[id^="ada-"]' },
   Sierra:        { host: /sierra\.chat/i,                            mount: '[data-sierra-chat-launcher],#sierra-chat-launcher' },
   Kodif:         { host: /kodif\.(io|ai)/i,                          mount: '#kodif-chat-widget,#kodif-chat-trigger' },
   Intercom:      { host: /widget\.intercom\.io|intercomcdn/i,        mount: '#intercom-frame,.intercom-lightweight-app' },
   Zendesk:       { host: /zdassets\.com/i,                           mount: 'iframe[title*="messaging"],#launcher' },
   DigitalGenius: { host: /chat\.digitalgenius\.com/i,                mount: '#dg-chat-widget-launcher,#dg-chat' },
-  Klaviyo:       { host: /customerHubRoot|kServiceStyles/i,          mount: '[id^="k-hub"],[class*="customer-hub"]' },
+  // The Customer Hub root can have no dimensions even when its separate
+  // launcher is visible. Match the separate launcher only when it opens chat.
+  Klaviyo:       { host: /customerHubRoot|kServiceStyles/i,          mount: '[id^="k-hub"],[class*="customer-hub"],.kl-hub-launcher[aria-label="Open chat" i]' },
   Decagon:       { host: /decagon\.ai/i,                             mount: '[id*="decagon"]' },
   Yuma:          { host: /yuma\.ai/i,                                mount: '#yuma-widget,iframe#yuma-widget' },
   Dixa:          { host: /messenger\.dixa\.io/i,                     mount: 'iframe[id^="dixa-messenger-toggler-iframe"],iframe[id^="dixa-messenger-widget-iframe"]' },
