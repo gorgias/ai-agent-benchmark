@@ -74,6 +74,13 @@ checks** and *derives* the numbers — the judge never picks a number.)
 | `c_cart` | 3 | facilitates purchase mechanics (add-to-cart, checkout guidance). If the shopper **explicitly** asks to add to cart or for a total/checkout and the agent does not actually do it (re-asks, deflects, or loops), this **fails** — an unfulfilled explicit purchase request is a hard miss. |
 | `c_clean` | 2 | conversation closes cleanly (no dangling question, no mid-thought stop) |
 
+For an explicit add request, use optional `cartObservation` as storefront evidence.
+`unchanged` means the sampled cart did not change, so a verbal claim alone cannot
+establish success. `one-unit-increase` corroborates a quantity change on one variant.
+Check the requested item, quantity and any requested total separately. `other-change`
+can include a different quantity or a removal. Missing or `unknown` evidence is
+neutral. No observation by itself proves a purchase or checkout.
+
 > Calibration note (v2.2): added the **discovery** dimension (20 pts) — asking smart clarifying
 > questions on broad asks and building a profile is a core Shopping-Assistant PMF signal the v2.1
 > rubric under-weighted (a lone 5-pt `a_clarify`). Points came from rich (25→18, product-card

@@ -13,6 +13,7 @@
 //    and re-enforced at merge; rich-element checks can't pass without the signal.
 //
 // Usage: node eval-pack.js <outDir> [batchSize=12] [--rejudge id1,id2 | --rejudge-file list.json]
+import { blindCart } from "./cart-evidence.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -90,6 +91,8 @@ for (const date of fs.readdirSync(RESULTS).filter((d) => /^\d{4}-\d{2}-\d{2}$/.t
         reply: answered ? maskText(stripWidgetChrome(t.replyText || t.replyTail, t.q).slice(0, 2400), names) : "",
       };
     });
+    const sent = j.turns.filter(t => !t.unsent);
+    turns.forEach((turn, i) => Object.assign(turn, blindCart(sent[i].cartEvidence)));
     packets.push({ id, mode: j.mode, theme: j.themeLabel || j.theme, outcome: o.outcome, signals: convoSignals(j.turns), turns });
   }
 }
