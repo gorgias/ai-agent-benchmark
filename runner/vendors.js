@@ -286,13 +286,28 @@ async function fillAnyChatEmailGate(page) {
 // ---------------------------------------------------------------------------
 // Widget harnesses
 // ---------------------------------------------------------------------------
-// The Siena conversation iframe (see the siena widget note): #SIENA_CHAT_IFRAME / /dist/index.html,
-// falling back to any chat.siena.cx frame that is NOT the search bar or the starters carousel.
+// The search bar and starter carousel also have inputs. Restrict typing and reading
+// to the same conversation frame, including when a lazy iframe has just mounted.
+const SIENA_CHAT = /^SIENA_CHAT_IFRAME$|^https:\/\/chat\.siena\.cx\/dist\/index\.html(?:[?#]|$)/i;
+const SIENA_INPUT = 'textarea:visible, [contenteditable="true"]:visible, input[type="text"][placeholder*="message" i]:visible';
 async function sienaFrame(page) {
-  const f = await findFrame(page, /SIENA_CHAT_IFRAME|chat\.siena\.cx\/dist\/index\.html/i, "richest");
-  if (f) return f;
-  const rest = page.frames().filter((fr) => fr.url().includes("siena.cx") && !/search-bar|starters-carousel/i.test(fr.url()));
-  return rest[0] || null;
+  return findFrame(page, SIENA_CHAT, "richest");
+}
+
+async function adaFrame(page) {
+  const outer = page.frame({ name: "ada-chat-frame" }) ||
+    await page.locator("iframe#ada-chat-frame").elementHandle({ timeout: 300 }).then(el => el.contentFrame()).catch(() => null);
+  if (!outer) return null;
+  return outer.childFrames().find(f =>
+    /^https:\/\/static\.ada\.support\/messaging\/(?:[^/]+\/)?app\/index\.html(?:[?#]|$)/i.test(f.url())) || outer;
+}
+
+async function adaComposer(page) {
+  const frame = await adaFrame(page);
+  if (!frame) return null;
+  const input = frame.locator('textarea:visible, [contenteditable="true"]:visible, [role="textbox"]:visible, input[type="text"]:visible').first();
+  if (!await input.isVisible().catch(() => false)) return null;
+  return await input.isEditable({ timeout: 500 }).catch(() => false) ? input : null;
 }
 
 export const WIDGETS = {
@@ -481,8 +496,8 @@ export const WIDGETS = {
       await page.evaluate(() => { const hit = (root) => { for (const b of (root.querySelectorAll ? root.querySelectorAll('button,[role="button"]') : [])) { const t = (b.getAttribute("aria-label") || b.textContent || "").trim(); if (/^(accept all|accept|reject all|i agree|got it|ok)$/i.test(t)) { try { b.click(); return true; } catch (e) {} } } return false; }; const walk = (n) => { if (hit(n)) return true; for (const el of (n.querySelectorAll ? n.querySelectorAll("*") : [])) if (el.shadowRoot && walk(el.shadowRoot)) return true; return false; }; walk(document); }).catch(() => {});
       await page.waitForTimeout(800);
       const composerSel = WIDGETS.sierra.scope.match;
-      const has = () => page.evaluate((sel) => !!(window.__sierraRoot && window.__sierraRoot(sel)), composerSel);
-      const panelOpen = () => page.evaluate(() => { let open = false; const walk = (n) => { if (open) return; for (const el of (n.querySelectorAll ? n.querySelectorAll("*") : [])) if (el.shadowRoot) { if (/chat (sessions? )?(are|is) recorded|record your chat|virtual agent|i'?m .{0,20}(ai|assistant)/i.test(el.shadowRoot.textContent || "")) { open = true; return; } walk(el.shadowRoot); } }; walk(document); return open; });
+      const has = () => evalSettled(page, (sel) => !!(window.__sierraRoot && window.__sierraRoot(sel)), composerSel);
+      const panelOpen = () => evalSettled(page, () => { let open = false; const walk = (n) => { if (open) return; for (const el of (n.querySelectorAll ? n.querySelectorAll("*") : [])) if (el.shadowRoot) { if (/chat (sessions? )?(are|is) recorded|record your chat|virtual agent|i'?m .{0,20}(ai|assistant)/i.test(el.shadowRoot.textContent || "")) { open = true; return; } walk(el.shadowRoot); } }; walk(document); return open; });
       for (let i = 0; i < 14; i++) {
         if (await has()) break;
         if (!(await panelOpen())) {
@@ -507,82 +522,64 @@ export const WIDGETS = {
     },
   },
 
-  // Siena — iframe (chat.siena.cx). Loader fires on window 'load' (can miss under
-  // automation) → force it; launcher is the #SIENA_CHAT_IFRAME bubble (must click);
-  // pre-chat gate = name+email OR email-only. NEVER a quick-reply chip. (HEADED path.)
+  // Siena mounts its chat lazily. Handle optional name and email fields in the
+  // conversation frame, leaving product search and quick replies untouched.
   siena: {
-    // pick:"richest" — several Siena stores (Portland Leather, MUD\WTR, Spanx, Simple Modern) went from
-    // healthy to ZERO transcript text on every turn at the end of July while the Siena script and
-    // host still loaded on the page. The reader took the FIRST frame whose URL contains siena.cx; if
-    // the webchat now mounts more than one siena.cx frame (a launcher next to the conversation), that
-    // first frame is an empty shell. Prefer the frame holding a composer, else the one with the most
-    // text. With a single frame this is exactly the old behaviour.
-    //
-    // 2026-10-09: the webchat now mounts MORE chat.siena.cx iframes than the conversation — a search
-    // bar (#SIENA_SEARCH_BAR_IFRAME, /dist/search-bar.html, which has its own text box) and a starters
-    // carousel (#SIENA_STARTERS_CAROUSEL_IFRAME). "The siena.cx frame with a composer" could then be the
-    // empty search bar: the transcript read as nothing and the question was typed into the search bar
-    // (2026-10-08: 32/32 Siena captures widget-absent, FIGS included). The conversation is the iframe
-    // the script creates as #SIENA_CHAT_IFRAME from /dist/index.html (read from chat.siena.cx/dist/
-    // webchat.js), so target exactly that; the old match is only a fallback, minus the known extras.
-    scope: { kind: "frame", match: /SIENA_CHAT_IFRAME|chat\.siena\.cx\/dist\/index\.html/i, pick: "richest" },
+    scope: { kind: "frame", match: SIENA_CHAT, pick: "richest" },
     async open(page) {
-      await page.waitForTimeout(1500); await dismiss(page);
-      const sframe = () => page.frames().find(fr => fr.url().includes("siena.cx") && !/search-bar|starters-carousel/i.test(fr.url()));
-      // The CONVERSATION iframe only — the search bar is also an iframe[src*="siena.cx"].
-      const hasIframe = async () => page.evaluate(() => !!document.querySelector('#SIENA_CHAT_IFRAME, iframe[src*="siena.cx/dist/index" i]')).catch(() => false);
-      for (let i = 0; i < 6 && !(await hasIframe()); i++) { if (i === 2) await page.evaluate(() => { try { window.dispatchEvent(new Event("load")); } catch (e) {} }).catch(() => {}); await page.waitForTimeout(1000); }
-      if (!(await hasIframe())) {
-        const loaderUrl = await page.evaluate(() => { const m = document.documentElement.innerHTML.match(/https?:\/\/chat\.siena\.cx\/dist\/webchat\.js[^"'\s]*/); return m ? m[0] : null; }).catch(() => null);
-        if (loaderUrl) await page.evaluate((src) => { const s = document.createElement("script"); s.async = true; s.src = src; document.body.appendChild(s); }, loaderUrl).catch(() => {});
-      }
-      // LAZY IFRAME (2026-10-12). Siena now creates #SIENA_CHAT_IFRAME with loading="lazy" and keeps it
-      // hidden until the chat opens. Chrome never loads a hidden lazy iframe, so its document stayed
-      // about:blank: the transcript read as nothing, and SienaLaunchChat() posted "openWidget" into a
-      // frame that had never loaded, so the chat never opened either — 0/30 Siena captures on
-      // 2026-10-09 → 10-11 (Heirloom Roses, B Boutique), all widget-absent even on the recovery retry.
-      // Make it load now, before opening it: this is the page's own iframe and URL, only loaded early.
-      for (let i = 0; i < 15 && !(await page.evaluate(() => !!document.getElementById("SIENA_CHAT_IFRAME")).catch(() => false)); i++) await page.waitForTimeout(800);
-      await page.evaluate(() => {
-        const f = document.getElementById("SIENA_CHAT_IFRAME"); if (!f) return;
-        if (f.loading === "lazy") f.loading = "eager";
-        if (!f.getAttribute("src") && f.dataset && f.dataset.src) f.src = f.dataset.src;
-      }).catch(() => {});
-      for (let i = 0; i < 20 && !sframe(); i++) {
-        if (i === 6) await page.evaluate(() => { const f = document.getElementById("SIENA_CHAT_IFRAME"); if (f && f.src) { const u = f.src; f.src = "about:blank"; f.src = u; } }).catch(() => {});   // still not loaded: re-navigate it
-        await page.waitForTimeout(800);
-      }
-      await page.evaluate(() => { try { window.SienaLaunchChat && window.SienaLaunchChat(); } catch (e) {} }).catch(() => {});
-      await page.waitForTimeout(800);
-      for (let i = 0; i < 6; i++) {
-        const f = await sienaFrame(page);
-        if (f) { const ready = await f.evaluate(() => !!document.querySelector('textarea,[contenteditable="true"]') || /enter your name|start the chat|start chat/i.test(document.body.innerText || "")).catch(() => false); if (ready) break; }
-        await page.locator('#SIENA_CHAT_IFRAME, iframe[src*="siena.cx/dist/index" i]').first().click({ timeout: 3000, force: true }).catch(() => {});
-        await page.waitForTimeout(1500);
+      await page.waitForTimeout(1500);
+      await dismiss(page);
+      // The public launch API starts lazy widgets. Waiting for the iframe first
+      // deadlocks on stores that create it only after an open request. Do not
+      // inject a second loader or dispatch another load event to the whole store.
+      const deadline = Date.now() + 35000;
+      let requested = false;
+      while (Date.now() < deadline) {
+        const ready = await page.evaluate((launch) => {
+          const chat = document.querySelector('#SIENA_CHAT_IFRAME, iframe[src*="chat.siena.cx/dist/index.html" i]');
+          if (chat) {
+            chat.loading = "eager";
+            if (!chat.getAttribute("src") && chat.dataset.src) chat.src = chat.dataset.src;
+          }
+          if (launch && typeof window.SienaLaunchChat === "function") {
+            window.SienaLaunchChat();
+            return "requested";
+          }
+          return chat ? "mounted" : null;
+        }, !requested).catch(() => null);
+        if (ready === "requested") requested = true;
+        if (ready === "mounted") break;
+        await page.waitForTimeout(500);
       }
       const f = await sienaFrame(page);
-      if (f) {
-        const composerReady = () => f.evaluate(() => !!document.querySelector('textarea,[contenteditable="true"]')).catch(() => false);
-        for (let attempt = 0; attempt < 4 && !(await composerReady()); attempt++) {
-          const identity = getShopperIdentity(page);
-          const nameI = f.locator('input[placeholder*="name" i], input[aria-label*="name" i]').first();
-          if (await nameI.count().catch(() => 0)) { await nameI.click({ timeout: 2000 }).catch(() => {}); await nameI.fill(identity.name).catch(() => {}); }
-          const mailI = f.locator('input[type="email"], input[placeholder*="@" i], input[placeholder*="mail" i], input[aria-label*="mail" i]').first();
-          if (await mailI.count().catch(() => 0)) { await mailI.click({ timeout: 2000 }).catch(() => {}); await mailI.fill(identity.email).catch(async () => { await mailI.type(identity.email, { delay: 15 }).catch(() => {}); }); }
-          const startBtn = f.locator('button:has-text("Start chat"), button:has-text("Start"), button:has-text("Continue")').first();
-          if (await startBtn.count().catch(() => 0)) await startBtn.click({ timeout: 3000 }).catch(() => {});
-          else { const skip = f.locator('button:has-text("Skip for now"), button:has-text("Skip")').first(); if (await skip.count().catch(() => 0)) await skip.click({ timeout: 3000 }).catch(() => {}); else await page.keyboard.press("Enter").catch(() => {}); }
-          for (let i = 0; i < 8 && !(await composerReady()); i++) await page.waitForTimeout(700);
+      if (!f) return { widget_absent: true };
+      await f.waitForLoadState("domcontentloaded", { timeout: 8000 }).catch(() => {});
+      // The first open can precede the chat document's message listener.
+      if (!await f.locator(SIENA_INPUT).first().isVisible().catch(() => false)) {
+        await page.evaluate(() => { window.SienaLaunchChat?.(); }).catch(() => {});
+      }
+      const composerReady = () => f.locator(SIENA_INPUT).first().isVisible().catch(() => false);
+      for (let attempt = 0; attempt < 4 && !(await composerReady()); attempt++) {
+        const identity = getShopperIdentity(page);
+        const nameI = f.locator('input[placeholder*="name" i]:visible, input[aria-label*="name" i]:visible').first();
+        const mailI = f.locator('input[type="email"]:visible, input[placeholder*="@" i]:visible, input[placeholder*="mail" i]:visible, input[aria-label*="mail" i]:visible').first();
+        const hasName = await nameI.isVisible().catch(() => false);
+        const hasMail = await mailI.isVisible().catch(() => false);
+        if (hasName) await nameI.fill(identity.name, { timeout: 2000 });
+        if (hasMail) await mailI.fill(identity.email, { timeout: 2000 });
+        if (hasName || hasMail) {
+          const start = f.getByRole("button", { name: /^(start( chat)?|continue|skip( for now)?)$/i }).first();
+          if (await start.isVisible()) await start.click({ timeout: 3000 });
         }
+        for (let i = 0; i < 8 && !(await composerReady()); i++) await page.waitForTimeout(700);
       }
     },
     async send(page, text) {
-      const f = await sienaFrame(page); if (!f) return;
-      let inp = f.locator('textarea').first();
-      if (!(await inp.count().catch(() => 0))) inp = f.locator('[contenteditable="true"], input[type="text"]:not([placeholder*="name" i])').first();
-      await inp.click({ timeout: 5000 }).catch(() => {});
-      await inp.fill(text).catch(async () => { await inp.type(text, { delay: 8 }).catch(() => {}); });
-      await page.keyboard.press("Enter");
+      const f = await sienaFrame(page);
+      if (!f) throw new Error("Siena conversation frame unavailable");
+      const input = f.locator(SIENA_INPUT).first();
+      await input.fill(text, { timeout: 5000 });
+      await input.press("Enter", { timeout: 3000 });
     },
   },
 
@@ -669,35 +666,46 @@ export const WIDGETS = {
 
   // Ada — static.ada.support iframe.
   ada: {
-    // Ada injects 3 iframes; the CONVERSATION is #ada-chat-frame (the loose "ada" match
-    // hit the empty ada-x-storage-frame → empty read). Target the chat frame by id.
-    scope: { kind: "frame", match: "ada-chat-frame" },
+    // Older embeds render in #ada-chat-frame. The messaging SDK puts the conversation
+    // inside its child app iframe. Never read the storage frame, launcher or storefront.
+    scope: { kind: "frame", match: "ada-chat-frame", resolveFrame: adaFrame },
     async open(page) {
       await dismiss(page);
-      await page.waitForFunction(() => typeof window.adaEmbed !== "undefined", null, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => window.adaEmbed?.open || window.adaEmbed?.toggle ||
+        document.querySelector("#ada-button-frame, #ada-chat-frame"), null, { timeout: 30000 }).catch(() => {});
       await page.waitForTimeout(1500);
-      await page.evaluate(async () => { try { if (window.adaEmbed?.toggle) await window.adaEmbed.toggle(); else if (window.adaEmbed?.open) await window.adaEmbed.open(); } catch (e) {} }).catch(() => {});
-      await page.waitForFunction(() => !!document.querySelector("#ada-chat-frame"), null, { timeout: 15000 }).catch(() => {});
-      await page.waitForTimeout(3500);
-      if (!(await findFrame(page, "ada-chat-frame"))) {   // fallback: click the launcher INSIDE the button frame (never a chip)
-        const bf = page.frames().find(fr => /ada-button-frame/.test(fr.name() || "") || /ada\.support\/embed\/button/i.test(fr.url() || ""));
-        if (bf) { try { const b = bf.locator('button, [role="button"]').first(); if (await b.count()) await b.click({ timeout: 2500 }).catch(() => {}); } catch {} await page.waitForFunction(() => !!document.querySelector("#ada-chat-frame"), null, { timeout: 12000 }).catch(() => {}); }
+      if (await adaComposer(page)) return;
+      await page.evaluate(() => {
+        if (window.adaEmbed?.open) window.adaEmbed.open();
+        else window.adaEmbed?.toggle?.();
+      }).catch(() => {});
+      for (let i = 0; i < 50; i++) {
+        if (await adaComposer(page)) return;
+        // Only use the launcher when the SDK has not already opened a panel.
+        if (i === 20 && !await page.locator("#ada-chat-frame").isVisible().catch(() => false)) {
+          const button = page.frameLocator("#ada-button-frame").locator('button:visible, [role="button"]:visible').first();
+          await button.click({ timeout: 2500 }).catch(() => {});
+        }
+        await page.waitForTimeout(500);
       }
-      try { await page.frameLocator("#ada-chat-frame").locator('textarea, [contenteditable="true"], [role="textbox"], input[type="text"]').first().waitFor({ state: "attached", timeout: 20000 }); } catch {}
-      await page.waitForTimeout(1200);
+      if (!await adaFrame(page)) return { widget_absent: true };
     },
     async send(page, text) {
-      if (!(await page.waitForSelector("#ada-chat-frame", { timeout: 8000 }).then(() => true).catch(() => false))) return;
-      const fl = page.frameLocator("#ada-chat-frame");   // stable id → survives Ada's post-message frame navigation
-      const cand = ['textarea[placeholder*="message" i]', 'textarea[placeholder*="ask" i]', 'textarea', '[contenteditable="true"]', '[role="textbox"]', 'input[type="text"]'];
-      let inp = null; const deadline = Date.now() + 20000;
-      while (Date.now() < deadline && !inp) { for (const sel of cand) { const loc = fl.locator(sel).first(); if (await loc.count().catch(() => 0)) { inp = loc; break; } } if (!inp) await page.waitForTimeout(500); }
-      if (!inp) return;
-      await inp.click({ timeout: 5000 }).catch(() => {});
-      await inp.fill(text).catch(async () => { await inp.type(text, { delay: 15 }).catch(() => {}); });
-      await page.keyboard.press("Enter");
+      // The app can remount between turns. Resolve the current frame before typing.
+      let input = await adaComposer(page);
+      for (let i = 0; i < 10 && !input; i++) {
+        await page.waitForTimeout(300);
+        input = await adaComposer(page);
+      }
+      if (!input) throw new Error("Ada chat composer unavailable");
+      await input.fill(text, { timeout: 5000 });
+      await input.press("Enter", { timeout: 3000 });
       await page.waitForTimeout(400);
-      try { const still = await inp.inputValue().catch(() => ""); if (still && still.trim()) { const b = fl.locator('button[aria-label*="send" i], button[type="submit"], button:has-text("Send")').first(); if (await b.count()) await b.click({ timeout: 2000 }).catch(() => {}); } } catch {}
+      if ((await input.inputValue({ timeout: 1000 }).catch(() => "")).trim() === text.trim()) {
+        const f = await adaFrame(page);
+        const send = f?.locator('button[aria-label*="send" i]:visible, button[type="submit"]:visible, button:has-text("Send"):visible').first();
+        if (send && await send.isEnabled({ timeout: 1000 }).catch(() => false)) await send.click({ timeout: 2000 });
+      }
     },
   },
 
@@ -1225,8 +1233,8 @@ export const WIDGETS = {
     // iframe[src*="app.yuma.ai"] specifically, no network-blocking needed. The embed
     // SKIPS loading when navigator.webdriver===true (our STEALTH sets it undefined ⇒
     // passes) and lazy-loads on first user interaction (scroll/pointerdown/keydown) —
-    // hence the synthetic mouse/scroll nudges below. Everything (launcher included)
-    // renders INSIDE the iframe. Transport: HTTP polling (fetch api.yuma.ai) — DOM-timed.
+    // hence the synthetic mouse/scroll nudges below. Some stores mount a custom
+    // launcher outside the frame. The conversation remains inside it. Transport: HTTP polling (fetch api.yuma.ai) — DOM-timed.
     scope: { kind: "frame", match: "app.yuma.ai" },
     handover: [/un (de nos )?conseillers? (vous|va|reviendra)/i, /nous revenons vers vous/i,
                /transmis (à|a) (notre|l.)?\s*(équipe|support)/i],
@@ -1240,14 +1248,20 @@ export const WIDGETS = {
       for (let i = 0; i < 22 && !(await findFrame(page, "app.yuma.ai")); i++) await page.waitForTimeout(900);
       const f = await findFrame(page, "app.yuma.ai");
       if (!f) return;
-      // launcher lives INSIDE the iframe
-      const launcher = f.locator('[aria-label="Open chat widget"], .widgetTrigger').first();
-      await launcher.click({ timeout: 8000 }).catch(() => {});
+      // The native frame can start collapsed to 1px behind a storefront launcher.
+      const custom = page.locator("#yuma-custom-btn:visible").first();
+      const launcher = f.locator('[aria-label="Open chat widget"]:visible, .widgetTrigger:visible').first();
+      for (let i = 0; i < 16; i++) {
+        if (await f.locator("textarea:visible, input[type=email]:visible").count()) break;
+        const button = await custom.isVisible() ? custom : launcher;
+        if (await button.isVisible() && await button.click({ timeout: 1500 }).then(() => true, () => false)) break;
+        await page.waitForTimeout(500);
+      }
       // WAIT for the composer to actually exist before returning (verified selector:
       // textarea.chatPage__textarea, aria-label="Ask your question"). Some native Yuma
       // installs now gate cold chats on email first (e.g. Tumble Living), so fill the
       // pre-chat identity form with the conversation's synthetic identity if it appears.
-      const composer = f.locator('.chatPage__textarea, [aria-label="Ask your question"], textarea').first();
+      const composer = f.locator('textarea:visible, [aria-label="Ask your question"]:visible').first();
       for (let i = 0; i < 5 && !(await composer.isVisible().catch(() => false)); i++) {
         await fillEmailGate(page, f);
         await page.waitForTimeout(1000);
@@ -1258,7 +1272,7 @@ export const WIDGETS = {
     async send(page, text) {
       const f = await findFrame(page, "app.yuma.ai");
       if (!f) return;
-      const inp = f.locator('.chatPage__textarea, [aria-label="Ask your question"], textarea').first();
+      const inp = f.locator('textarea:visible, [aria-label="Ask your question"]:visible').first();
       if (!(await inp.isVisible().catch(() => false))) {
         await fillEmailGate(page, f);
         await inp.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
@@ -2199,7 +2213,7 @@ export async function findFrame(page, match, pick = "first") {
 // Read the current transcript (frame | shadow-by-text | shadow-by-id).
 export async function readTranscript(page, scope) {
   if (scope.kind === "frame") {
-    const f = await findFrame(page, scope.match, scope.pick);
+    const f = scope.resolveFrame ? await scope.resolveFrame(page) : await findFrame(page, scope.match, scope.pick);
     if (!f) return { len: 0, text: "" };
     try {
       const result = await f.evaluate(({ transcriptSelector, includeLinks, omitSelector, generatingSelector, unavailablePattern }) => {
@@ -2302,7 +2316,7 @@ export async function readTranscript(page, scope) {
 // snippets should not include Yuma quick replies, footers, or old user echoes from body.innerText.
 export async function readLatestAssistantReply(page, scope) {
   if (scope.kind !== "frame") return "";
-  const f = await findFrame(page, scope.match);
+  const f = scope.resolveFrame ? await scope.resolveFrame(page) : await findFrame(page, scope.match);
   if (!f) return "";
   try {
     return await f.evaluate(() => {
