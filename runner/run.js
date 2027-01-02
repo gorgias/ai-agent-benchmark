@@ -26,6 +26,7 @@ import { WIDGETS, STORES, readLatestAssistantReply, readTranscript } from "./ven
 import { SHOPPING_THEMES, SUPPORT_THEMES } from "./pools.js";
 import { isGen, isAck, isNoAnswer, classifyHandover, statusTransfer, convoValidity } from "./classify.js";
 import { stripWidgetChrome, LOGIN_GATE } from "./reply-clean.js";
+import { verifiedReply } from "./quality-reply.js";
 import { detectProviderOnPage } from "./provider-detect.js";
 // Minimum CLEANED prose (chrome/stalls/labels/echo stripped) for a settled transcript to
 // count as an answer — the structural guard against stall-vocabulary whack-a-mole.
@@ -247,19 +248,24 @@ async function quiesceTranscript(page, scope) {
 // A turn that timed out may still be generating — wait up to LATE_GRACE_MS for the stream
 // to land and settle, and attribute it to THIS turn with its TRUE latency (measured from
 // send). Honest measurement: the answer really took that long; it is late, not absent.
-async function lateFlush(page, scope, sentAt) {
+async function lateFlush(page, scope, sentAt, before, q) {
+  let candidate = "", since = 0;
   const t0 = Date.now();
   let last = (await readTranscript(page, scope)).len, lastChange = null, grew = 0;
   while (Date.now() - t0 < LATE_GRACE_MS) {
     await sleep(500);
-    const { len, text, generating, unavailable } = await readTranscript(page, scope);
+    const snapshot = await readTranscript(page, scope);
+    const { len, text, generating, unavailable } = snapshot;
+    // Track actual text stability even when a stream replaces equal-length text.
+    const next = verifiedReply(before, snapshot, q);
+    if (candidate !== next) { candidate = next; since = Date.now(); }
     if (unavailable) return { complete_ms: null, widget_unavailable: true };
     if (len !== last) { if (len > last) grew += len - last; last = len; lastChange = Date.now(); continue; }
     if (grew > 120 && lastChange && Date.now() - lastChange >= QUIET_MS && !generating && !isGen(text) && !isNoAnswer(text)
       && stripWidgetChrome(text.slice(-800)).length >= MIN_SUBSTANCE)
       return { complete_ms: lastChange - sentAt };
   }
-  return null;
+  return candidate && Date.now() - since >= QUIET_MS ? { complete_ms: null, candidate } : null;
 }
 
 // NETWORK-timed turn — for closed widgets (Rep AI) whose DOM is awkward but
@@ -504,6 +510,7 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
           ? await readLatestAssistantReply(page, w.scope).catch(() => "")
           : "";
         const beforeText = (await readTranscript(page, w.scope)).text;
+        let candidate;
         const sentAt = Date.now();
         try { r = await withTimeout(timeTurn(page, w.scope, () => w.send(page, q), q), TURN_TIMEOUT_MS + 15000, "turn"); }
         catch (e) { r = { ttft_ms: null, complete_ms: null, error: String(e).slice(0, 120) }; }
@@ -511,13 +518,15 @@ async function runStoreMode(browser, store, mode, theme, opts = {}) {
         // it to THIS turn with its true (late) latency instead of letting it bleed into
         // the next turn's window.
         if (r.complete_ms == null && !r.error && !r.scope_missing && !r.widget_unavailable) {
-          const lf = await lateFlush(page, w.scope, sentAt);
-          if (lf) { r.complete_ms = lf.complete_ms; if (lf.widget_unavailable) r.widget_unavailable = true; else r.late = true; }
+          const lf = await lateFlush(page, w.scope, sentAt, beforeText, q);
+          if (lf?.candidate) candidate = lf.candidate;
+          else if (lf) { r.complete_ms = lf.complete_ms; if (lf.widget_unavailable) r.widget_unavailable = true; else r.late = true; }
         }
         const afterSend = await readTranscript(page, w.scope);
         if (afterSend.unavailable) r.widget_unavailable = true;
         const transcript = afterSend.text;
         handoverTail = transcript.slice(-700);
+        if (candidate && verifiedReply(beforeText, afterSend, q) === candidate) r.qualityReply = candidate;
         const latestAssistant = store.widget === "yuma" ? await readLatestAssistantReply(page, w.scope) : "";
         // Yuma keeps the previous assistant bubble in the DOM after an unanswered/timeout
         // turn. Only attach a Yuma reply snippet when a new bubble appeared for this turn.

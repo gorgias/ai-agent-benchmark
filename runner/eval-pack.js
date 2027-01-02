@@ -19,7 +19,7 @@ import { fileURLToPath } from "url";
 import { convoValidity, convoOutcome, connectivityFail } from "./classify.js";
 import { rederiveHandover } from "./conversation-outcome.js";
 import { convoSignals } from "./eval-signals.js";
-import { stripWidgetChrome } from "./reply-clean.js";
+import { qualityReply } from "./quality-reply.js";
 import { isQuarantinedConversation } from "./conversation-quarantine.js";
 import { normalizeUserMessage } from "./message-style.js";
 
@@ -78,16 +78,13 @@ for (const date of fs.readdirSync(RESULTS).filter((d) => /^\d{4}-\d{2}-\d{2}$/.t
     const o = convoOutcome(j.turns);
     const names = [j.store, j.vendor, (j.store || "").split(/\s+/)[0]];
     const turns = (j.turns || []).filter((t) => !t.unsent).map((t) => {
-      const answered = t.complete_ms != null;
+      const reply = qualityReply(t);
+      const recovered = t.complete_ms == null && !!reply;
       return {
-        q: maskText(normalizeUserMessage(t.q), names), by: t.by, answered,
-        // strip widget chrome / suggested-reply chips / product-card fragments before the judge
-        // sees it (reply-clean.js) so chips can't be mis-credited as discovery/rich elements.
-        // Price/link/review presence is captured separately via convoSignals, so no signal is lost.
-        // A timed-out/uncompleted turn must not carry stale DOM text into the quality judge.
-        // Prefer replyText (FULL turn reply, head-preserved) over replyTail (last 500 chars —
-        // beheads long answers, so the judge scored an answer missing its opening).
-        reply: answered ? maskText(stripWidgetChrome(t.replyText || t.replyTail, t.q).slice(0, 2400), names) : "",
+        q: maskText(normalizeUserMessage(t.q), names), by: t.by,
+        answered: t.complete_ms != null || recovered,
+        ...(recovered ? { timing: "unmeasured" } : {}),
+        reply: maskText(reply.slice(0, 2400), names),
       };
     });
     packets.push({ id, mode: j.mode, theme: j.themeLabel || j.theme, outcome: o.outcome, signals: convoSignals(j.turns), turns });
